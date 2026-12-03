@@ -123,6 +123,63 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .holrow .hd{flex:1;min-width:0}.holrow .hd b{display:block;font-size:15px}.holrow .hd span{color:var(--m);font-size:14px}.holrow.past{opacity:.55}
 .holsrc{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;background:#eef2f7;color:#4a5568;white-space:nowrap}.holsrc.mine{background:#e6f4ea;color:#1e6b3a}
 .holnote{font-size:13px;color:var(--m);margin:4px 0}
+
+
+/* ---- Narrow screens: no horizontal scrolling; tables become compact two-line rows. Desktop unchanged. ---- */
+@media (max-width:900px){
+  main{padding:12px;padding-bottom:88px}
+  .row>*{min-width:min(140px,100%)}
+  .wchip{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+  .wmap,.tsj{white-space:normal}
+  .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+  /* Calendar week: stack days on phones; shrink-to-fit on tablets */
+  .cweek{grid-template-columns:repeat(7,minmax(0,1fr));overflow-x:visible}
+  .cweek .cd{min-width:0}
+  .cmonth .cm{min-width:0}
+  /* Crew week table is swapped to stacked cards in JS below 900px */
+  table.crew td.cd,table.crew th{min-width:0}
+  /* Wide lists: two-line cards. Header row hidden; values stay visible. */
+  .tw{overflow-x:visible;-webkit-overflow-scrolling:auto}
+  .tw table{display:block;width:100%}
+  .tw tbody{display:block;width:100%}
+  .tw tr:first-child:has(>th):not(:has(>td)){display:none}
+  .tw tr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--l);width:100%;box-sizing:border-box}
+  .tw td,.tw th{display:block;border:0;padding:0;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+  .tw td:first-child{flex:1 1 calc(100% - 76px)}
+  .tw td:last-child{flex:0 0 auto;margin-left:auto}
+  .tw td:not(:first-child):not(:last-child){flex:0 1 auto;color:var(--m);font-size:12.5px}
+  .tw td input,.tw td select{max-width:100%}
+  /* Timesheet week grid: label on its own line, day cells wrap */
+  table.tsdj tr:first-child:has(>th):not(:has(>td)){display:none}
+  table.tsdj tr{display:block}
+  table.tsdj tr>th:first-child{display:block;width:100%;text-transform:none;font-size:13px;color:var(--t);letter-spacing:0;padding:0 0 4px}
+  table.tsdj td{display:inline-block;text-align:center;padding:2px 7px;min-width:3.2em;color:var(--t);font-size:13px;vertical-align:top}
+  table.tsdj td::before{content:attr(data-d);display:block;font-size:10px;color:var(--m);font-weight:600;text-transform:uppercase}
+  table.tsdj td:last-child{font-weight:700}
+  /* Job editor parts-cost grid */
+  table.pct tr{display:flex;flex-wrap:wrap}
+  table.pct td,table.pct th{font-size:12.5px}
+}
+@media (max-width:600px){
+  .cweek{display:flex;flex-direction:column;gap:8px;overflow:visible}
+  .cweek .cd{min-height:0;width:100%}
+  /* Jobs filter + add row already wraps; tighten a little */
+  .jsearch input{font-size:16px} /* prevent iOS zoom */
+}
+/* Jobs list: customer + status + Open on line 1; clock bars; address; when / crew / hours */
+.jd-mobile-actions{display:none}
+@media (max-width:900px){
+  .jlist tr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 10px;padding:12px 0}
+  .jlist .jd-who{flex:1 0 100%;order:1}
+  .jlist .jd-topline{display:flex;gap:8px;align-items:flex-start}
+  .jlist .jd-main{flex:1;min-width:0}
+  .jlist .jd-mobile-actions{display:flex;flex:0 0 auto;gap:6px;align-items:center}
+  .jlist .jd-st,.jlist .jd-act{display:none}
+  .jlist .jd-addr{flex:1 0 100%;order:4;color:var(--m);font-size:12.5px}
+  .jlist .jd-when,.jlist .jd-crew,.jlist .jd-hrs{order:5;color:var(--m);font-size:12.5px;flex:0 1 auto}
+  .jlist .jd-hrs{font-variant-numeric:tabular-nums}
+  .jlist .jd-main small{display:block;font-weight:400;color:var(--m);margin-top:2px}
+}
 </style></head><body>
 <header><h1 id="cname"><img src="logo-mono-white.png" alt="" class="hlogo">Central Plumbing</h1><span style="font-size:12px;opacity:.8" id="today"></span><span id="syncst"></span><button class="btn s sm noprint" id="signout" style="display:none">Sign out</button></header>
 <div class="auth" id="auth"><div><div style="text-align:center;margin-bottom:12px"><img src="logo.png" alt="Central Plumbing" style="width:190px;max-width:70%"></div><div id="authbody"><p style="color:var(--m)">Loading…</p></div></div></div>
@@ -281,7 +338,7 @@ V.dash=()=>{const t=ymd(new Date()),ws=weekStart(new Date());const open=D.jobs.f
  return `<div class="grid"><div class="card stat"><div class="n">${open.length}</div><div class="k">Open jobs</div></div><div class="card stat"><div class="n">${today.length}</div><div class="k">Jobs today</div></div><div class="card stat"><div class="n">${wh.toFixed(1)}</div><div class="k">Hours this week</div></div><div class="card stat"><div class="n">${money(pt)}</div><div class="k">Pending quotes (${pend.length})</div></div></div>
  <div class="card"><h2>Today's jobs</h2>${jobTable(today)}</div><div class="card"><h2>On the clock now</h2>${on.length?on.map(e=>`<div>${esc(W(e.worker)?.name)} — since ${fmtDT(e.in)} ${e.job?'· '+esc(jName(J(e.job))):''}</div>`).join(''):'<span style="color:var(--m)">Nobody clocked in.</span>'}</div>
  <div class="card noprint"><button class="btn" onclick="go('quotes');editQuote()">+ New quote</button><button class="btn" onclick="go('jobs');editJob()">+ New job</button><button class="btn s" onclick="go('clock')">Time clock</button></div>`};
-function jobTable(list,day){if(!list.length)return '<span style="color:var(--m)">No jobs.</span>';return `<div class="tw"><table><tr><th>Customer / job</th><th>Address</th><th>When</th><th>Workers</th><th>Status</th><th>Hours</th><th></th></tr>${list.sort((a,b)=>(a.when||'').localeCompare(b.when||'')||byJobNum(a,b)).map(j=>`<tr><td><b>${esc(jCust(j))}</b>${jNo(j)}${mdPill(j,day)}${tag(j)}${rdyB(j)}<br><small>${esc(j.desc)}</small>${jcBar(j)}</td><td><small>${esc(j.clientAddress||C(j.client)?.address||'')}</small></td><td>${esc(mdFmt(j)||fmtDT(j.when))}</td><td>${wChips(j.workers)}</td><td><span class="pill ${j.status}">${j.status}</span></td><td>${jobHours(j.id).toFixed(1)}</td><td><button class="btn sm s" onclick="editJob('${j.id}')">Open</button></td></tr>`).join('')}</table></div>`}
+function jobTable(list,day){if(!list.length)return '<span style="color:var(--m)">No jobs.</span>';return `<div class="tw jlist"><table><tr><th>Customer / job</th><th>Address</th><th>When</th><th>Workers</th><th>Status</th><th>Hours</th><th></th></tr>${list.sort((a,b)=>(a.when||'').localeCompare(b.when||'')||byJobNum(a,b)).map(j=>`<tr><td class="jd-who"><div class="jd-topline"><div class="jd-main"><b>${esc(jCust(j))}</b>${jNo(j)}${mdPill(j,day)}${tag(j)}${rdyB(j)}<br><small>${esc(j.desc)}</small></div><div class="jd-mobile-actions"><span class="pill ${j.status}">${j.status}</span><button class="btn sm s" onclick="editJob('${j.id}')">Open</button></div></div>${jcBar(j)}</td><td class="jd-addr">${esc(j.clientAddress||C(j.client)?.address||'')}</td><td class="jd-when">${esc(mdFmt(j)||fmtDT(j.when))}</td><td class="jd-crew">${wChips(j.workers)}</td><td class="jd-st"><span class="pill ${j.status}">${j.status}</span></td><td class="jd-hrs">${jobHours(j.id).toFixed(1)}h</td><td class="jd-act"><button class="btn sm s" onclick="editJob('${j.id}')">Open</button></td></tr>`).join('')}</table></div>`}
 let jf={status:'',worker:'',range:'all',date:'',q:''};
 V.jobs=()=>{let L=D.jobs.slice();const t=ymd(new Date()),ws=weekStart(new Date()),we=new Date(ws);we.setDate(we.getDate()+7);
  if(jf.q&&jf.q.trim())L=L.filter(j=>jobMatch(j,jf.q));if(jf.status)L=L.filter(j=>j.status==jf.status);if(jf.worker)L=L.filter(j=>j.workers.includes(jf.worker));
@@ -338,9 +395,9 @@ V.sheets=()=>{if(!sw.week)sw.week=ymd(weekStart(new Date()));const ws=new Date(s
  const dh=d=>L.filter(t=>ymd(t.in)==ymd(d)).reduce((s,t)=>s+hrs(t),0),jh=d=>JL.filter(t=>ymd(t.in)==ymd(d)).reduce((s,t)=>s+hrs(t),0);const sx=a=>a.reduce((s,t)=>s+hrsX(t),0),dhx=d=>sx(L.filter(t=>ymd(t.in)==ymd(d))),jhx=d=>sx(JL.filter(t=>ymd(t.in)==ymd(d))),hz=v=>v>0?hx(v):'';
  const jn=d=>{const m={};JL.filter(t=>ymd(t.in)==ymd(d)).forEach(t=>{const k=J(t.job)?jName(J(t.job)):'?';m[k]=(m[k]||0)+hrs(t)});return Object.entries(m).map(([k,v])=>`<div class="tsj">${esc(k)} ${v.toFixed(2)}</div>`).join('')};
  return `<div class="card"><h2>${wChip(w.id)||esc(w.name)}${tag(w)} <small style="color:var(--m);font-weight:400">· ${money(w.rate)}/hr · week of ${ws.toLocaleDateString()}</small></h2><div class="tw"><table class="tsdj"><tr><th></th>${days.map(d=>`<th>${d.toLocaleDateString([], {weekday:'short',month:'numeric',day:'numeric'})}</th>`).join('')}<th>Total</th></tr>
- <tr><th data-tip="Clocked in for the day. This is what payroll uses.">Day (paid)</th>${days.map(d=>`<td><b>${dh(d).toFixed(2)}</b>${hz(dhx(d))}</td>`).join('')}<td><b>${tot.toFixed(2)}</b>${hz(sx(L))}</td></tr>
- <tr><th data-tip="Time on a job clock. This is what you can bill the customer.">Job (billable)</th>${days.map(d=>`<td>${jh(d).toFixed(2)}${hz(jhx(d))}${jn(d)}</td>`).join('')}<td><b>${jt.toFixed(2)}</b>${hz(sx(JL))}</td></tr>
- <tr class="tsun"><th data-tip="Day hours not on any job: driving, shop time, supply runs.">Not on a job</th>${days.map(d=>`<td>${Math.max(0,dh(d)-jh(d)).toFixed(2)}</td>`).join('')}<td><b>${Math.max(0,tot-jt).toFixed(2)}</b></td></tr></table></div>
+ <tr><th data-tip="Clocked in for the day. This is what payroll uses.">Day (paid)</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}"><b>${dh(d).toFixed(2)}</b>${hz(dhx(d))}</td>`).join('')}<td data-d="Total"><b>${tot.toFixed(2)}</b>${hz(sx(L))}</td></tr>
+ <tr><th data-tip="Time on a job clock. This is what you can bill the customer.">Job (billable)</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${jh(d).toFixed(2)}${hz(jhx(d))}${jn(d)}</td>`).join('')}<td data-d="Total"><b>${jt.toFixed(2)}</b>${hz(sx(JL))}</td></tr>
+ <tr class="tsun"><th data-tip="Day hours not on any job: driving, shop time, supply runs.">Not on a job</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${Math.max(0,dh(d)-jh(d)).toFixed(2)}</td>`).join('')}<td data-d="Total"><b>${Math.max(0,tot-jt).toFixed(2)}</b></td></tr></table></div>
  <div style="margin:10px 0;font-size:15px"><b>Total hours: ${tot.toFixed(2)}</b>${hz(sx(L))} · Billable: <b>${jt.toFixed(2)}</b> · <b>Labor cost: ${money(tot*w.rate)}</b></div><details><summary style="cursor:pointer;color:var(--b)">Entries (${A.length})</summary>${timeTable(A)}<button class="btn sm s noprint" onclick="editTime(null,'${w.id}')">+ Add entry</button></details></div>`}).join('')||'<div class="card">No workers yet.</div>'}`};
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}
 function exportHoursCSV(){const ws=new Date(sw.week+'T00:00'),we=new Date(ws);we.setDate(we.getDate()+7);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
@@ -776,7 +833,7 @@ function weekText(wid,a){const w=W(wid);const L=D.jobs.filter(j=>(j.workers||[])
  return `${D.settings.company} schedule for ${w?w.name:''} (week of ${new Date(a+'T00:00').toLocaleDateString([],{month:'short',day:'numeric'})}):\n`+(L.map(j=>{const d=new Date(j.when);const c=C(j.client)||{};return `• ${d.toLocaleDateString([],{weekday:'long'})} the ${ord(d.getDate())}, ${fmtT(d)}: ${c.name||j.clientName||''}${(c.address||j.clientAddress)?' — '+(c.address||j.clientAddress):''}${j.desc?' ('+j.desc+')':''}`}).join('\n')||'No jobs scheduled.')}
 async function sendSched(wid,a){const t=weekText(wid,a);try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name=='AbortError')return}location.href='sms:?&body='+encodeURIComponent(t)}
 function crewView(a){const days=[...Array(7)].map((_,i)=>addDays(a,i));const ws=(cal.w?D.workers.filter(w=>w.id==cal.w):D.workers);
- if(innerWidth<700)return ws.map(w=>`<div class="crewm" style="border-left:5px solid ${wColor(w.id)}"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(w.name)}</b><button class="btn sm s" onclick="sendSched('${w.id}','${a}')">📤 Send schedule</button></div>${days.map(d=>{const L=D.jobs.filter(j=>(j.workers||[]).includes(w.id)&&mdOn(j,d)).sort((x,y)=>x.when.localeCompare(y.when));return `<div class="crewd ${d==tod()?'today':''}${holCls(d)}" ${dropAttr(d)} onclick="calCellW('${d}','${w.id}')"><div class="cdh">${new Date(d+'T00:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}</div>${holTag(d)}${L.map(j=>chip(j,d)).join('')||'<small style="color:#aaa">— tap to assign</small>'}</div>`}).join('')}</div>`).join('');
+ if(innerWidth<900)return ws.map(w=>`<div class="crewm" style="border-left:5px solid ${wColor(w.id)}"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(w.name)}</b><button class="btn sm s" onclick="sendSched('${w.id}','${a}')">📤 Send schedule</button></div>${days.map(d=>{const L=D.jobs.filter(j=>(j.workers||[]).includes(w.id)&&mdOn(j,d)).sort((x,y)=>x.when.localeCompare(y.when));return `<div class="crewd ${d==tod()?'today':''}${holCls(d)}" ${dropAttr(d)} onclick="calCellW('${d}','${w.id}')"><div class="cdh">${new Date(d+'T00:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}</div>${holTag(d)}${L.map(j=>chip(j,d)).join('')||'<small style="color:#aaa">— tap to assign</small>'}</div>`}).join('')}</div>`).join('');
  return `<div class="tw"><table class="crew"><tr><th>Worker</th>${days.map(d=>`<th class="${d==tod()?'today':''}${holCls(d)}">${new Date(d+'T00:00').toLocaleDateString([],{weekday:'short',day:'numeric'})}${holInfo(d)?`<small>🚫 ${esc(holInfo(d).name)}</small>`:''}</th>`).join('')}</tr>${ws.map(w=>`<tr><td style="border-left:5px solid ${wColor(w.id)}"><b>${esc(w.name)}</b><br><button class="btn sm s" onclick="sendSched('${w.id}','${a}')">📤 Send schedule</button></td>${days.map(d=>`<td class="cd${holCls(d)}" ${dropAttr(d)} onclick="calCellW('${d}','${w.id}')">${D.jobs.filter(j=>(j.workers||[]).includes(w.id)&&mdOn(j,d)).sort((x,y)=>x.when.localeCompare(y.when)).map(j=>chip(j,d)).join('')}</td>`).join('')}</tr>`).join('')}</table></div>`}
 function calCellW(day,wid){quickSched(day);setTimeout(()=>{const c=document.querySelector(`.qsw[value="${wid}"]`);if(c)c.checked=true},0)}
 function myWeek(a){const me=myWorkerId();return `<div style="white-space:pre-wrap;font-size:15px;line-height:1.6">${esc(weekText(me,a)).replace(/^.*\n/,'')}</div>`}
