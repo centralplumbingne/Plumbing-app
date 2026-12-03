@@ -901,7 +901,7 @@ let lastSub={};try{lastSub=JSON.parse(localStorage.getItem('cp-lastsub'))||{}}ca
 function goGroup(g){if(g=='more'){if(groupOf(tab)=='more'&&tab!='more'){go('more');return}go(lastSub.more&&lastSub.more!='more'&&isAdmin()?'more':'more');return}const subs=GROUPS[g].subs();const t=subs.some(s=>s[0]==lastSub[g])?lastSub[g]:subs[0][0];if(t==tab&&g==groupOf(tab)){scrollTo(0,0);return}go(t)}
 V.more=()=>`<div class="card morelist">${MORE.map(([k,l,i])=>{const lab=k==='settings'&&!isOwner()?'Settings':l;return `<button onclick="go('${k}')"><span class="mi">${i}</span><span style="flex:1;text-align:left">${lab}</span><span style="color:var(--m)">›</span></button>`}).join('')}</div>`;
 document.body.insertAdjacentHTML('beforeend','<nav id="bnav" class="noprint"></nav>');
-{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto'].includes(tab)){tab='dash';_r()}
+{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto','plist'].includes(tab)){tab='dash';_r()}
  const g=groupOf(tab);if(tab!='more'){lastSub[g]=tab;localStorage.setItem('cp-lastsub',JSON.stringify(lastSub))}
  if(location.hash.slice(1)!=tab)history.replaceState(null,'','#'+tab);
  const nl=typeof openLeads=='function'?openLeads().length:0;
@@ -1063,6 +1063,7 @@ const G_COMMON=[
 ['Turning tips on or off',['Go to Help (the ? button at the top).','Use the "Show help tips" switch at the top of the guide.','The setting is remembered on this device only.']]];
 const G_TECH=[...G_COMMON,
 ['Your Home screen',['Tap Home at the bottom.','"Today" shows the jobs you are assigned to today, in order.','Tap a job to open it and see the customer, address, phone and notes.']],
+['Parts list (things to order)',['Tap Jobs, then Parts list.','Pick the job, then pick a part or type your own, set how many, and tap Add.','When the list is right, tap Add all to the order list. It goes to the office in one step.','Below your list you can see where each item stands, including if it is on back order.']],
 ['Clocking in and out',['Tap Home, then Clock.','Tap Clock in when you start work.','Tap Clock out when you finish. Your hours are saved.','Forgot to clock in? Tell the owner so they can fix your hours.']],
 ['Seeing your hours',['Tap Home, then My hours.','Pick a week to see each day and your total hours.']],
 ['Your schedule',['Tap Schedule at the bottom. The calendar opens in Month view.','Days with dots have jobs. Tap a day to see its jobs listed below.','Use Week or Day to see more detail. Use ◀ and ▶ to move around, and Today to jump back.','Tap Jobs at the top to see a list of all your jobs.','You only see jobs you are assigned to.']],
@@ -1073,6 +1074,7 @@ const G_TECH=[...G_COMMON,
 ['Writing notes and future work (leads)',['Open the job and type in the notes box what the customer said.','If they mention more work later (like "we want a new water heater next year"), turn on Future work / lead. The app may turn it on for you.','Tap Add note. It saves with your name and the time.','You can also tap Home, then Leads, then + New lead.','You will see the leads you wrote, and the office follows up on them.']]];
 const G_OWNER=[...G_COMMON,
 ['Home screen',['Tap Home. "Today" shows today\'s jobs, money owed to you, overdue invoices, open leads and the profit summary.','The red number on Home means open leads waiting.']],
+['Back order',['Tap Jobs, then To order. On an item you have ordered, tap Back ordered.','Enter how many are on back order, an expected date and a note if you like, then Save.','Tap the Back order tab to see everything still waiting, soonest date first.','When some arrive, tap Some arrived and enter how many. When it all arrives, tap All received.','Techs can build a Parts list under Jobs, Parts list and send it to your To order list in one step.']],
 ['Clocking in and out',['Tap Home, then Clock. Tap Clock in to start and Clock out to finish.','Owners can fix anyone\'s hours in Team, then Timesheets.']],
 ['Leads (future work)',['Tap Home, then Leads.','Tap + New lead, pick the customer, write what they want, and set a Follow-up date.','Leads show on the calendar as gold dashed "Lead" markers on their follow-up day. Red means overdue.','Change the status as you go: New, Contacted, Quoted, Won or Lost.','Tap Create quote to start a quote already filled in with the customer and note.']],
 ['Calendar',['Tap Schedule, then Calendar. It opens in Month view.','Tap a day to see its jobs below. Tap + Schedule job to book something on that day.','Drag a job (or lead) to another day to move it. On a phone, open it and tap Move.','Drag jobs from the Unscheduled list onto a day.','Use the worker filter to see one person\'s jobs. Colors match each worker.','Use the Leads switch to show or hide leads.','Tap 📤 Send schedule to text a worker their week.']],
@@ -1093,6 +1095,7 @@ const G_OWNER=[...G_COMMON,
 ['Backups',['In Settings, tap Export JSON backup now and then and keep the file safe.','Import backup loads a backup file and replaces current data.','Erase everything deletes all data; only use it after making a backup.']]];
 const G_MANAGER=[...G_COMMON,
 ['Home screen',['Tap Home. Today shows today\'s jobs, money owed, overdue invoices and open leads.','The red number on Home means open leads waiting.']],
+['Back order',['Tap Jobs, then To order. On an item you have ordered, tap Back ordered.','Enter how many are on back order, an expected date and a note if you like, then Save.','Tap the Back order tab to see everything still waiting, soonest date first.','When some arrive, tap Some arrived and enter how many. When it all arrives, tap All received.','Techs can build a Parts list under Jobs, Parts list and send it to your To order list in one step.']],
 ['Clocking in and out',['Tap Home, then Clock. Tap Clock in to start and Clock out to finish.','You can review and fix anyone\'s hours in Team, then Timesheets. Pay rates are not shown.']],
 ['Leads (future work)',['Tap Home, then Leads.','Tap + New lead, pick the customer, write what they want, and set a Follow-up date.']],
 ['Jobs and the schedule',['Tap Jobs to see every job, or Schedule for the calendar.','You can add, edit, move, and finish jobs, including assigning the crew.','Closed days (holidays) are under Schedule.']],
@@ -1107,7 +1110,7 @@ V.help=()=>{const g=isBilling()?G_BILL:isOwner()?G_OWNER:isAdmin()?G_MANAGER:G_T
  <label class="tiptog"><input type="checkbox" ${tipsOn?'checked':''} onchange="setTips(this.checked)"> Show help tips (hover or press and hold)</label></div>
  <div id="helplist">${g.map(([t,st],i)=>`<details class="card hsec"><summary data-tip="Tap to open or close this section.">${esc(t)}</summary><ol>${st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>`).join('')}<div class="card" id="helpnone" style="display:none;color:var(--m)">No matching help. Try another word.</div></div>`};
 function helpFilter(){const q=helpQ.trim().toLowerCase();let n=0;document.querySelectorAll('.hsec').forEach(d=>{const m=!q||d.textContent.toLowerCase().includes(q);d.style.display=m?'':'none';if(m)n++;d.open=!!q&&m;d.querySelectorAll('li').forEach(li=>li.classList.toggle('hit',!!q&&li.textContent.toLowerCase().includes(q)))});$('#helpnone').style.display=n?'none':''}
-TECH_TABS.push('help');MORE.push(['help','Help & how-to guide','❓']);
+TECH_TABS.push('help','plist');MORE.push(['help','Help & how-to guide','❓']);
 document.querySelector('header').insertAdjacentHTML('beforeend','<button class="btn s sm noprint" id="helpbtn" onclick="go(\'help\')" aria-label="Help">? Help</button>');
 {const _r=render;render=function(){_r();if(tab=='help'&&!isAdmin())document.querySelector('#app .subbar')?.remove();if(tab=='help'&&helpQ)helpFilter();applyTips()}}
 {const _vs=V.settings;V.settings=()=>`<div class="card"><h2>Help tips</h2><label class="tiptog"><input type="checkbox" ${tipsOn?'checked':''} onchange="setTips(this.checked)"> Show help tips on buttons and fields (this device)</label></div>`+_vs()}
@@ -1610,18 +1613,20 @@ const ordWho=()=>W(myWorkerId())?.name||({'cdbonser@gmail.com':'Colt','thecentra
 const ordOpenN=()=>(D.orders||[]).filter(o=>o.status=='open'&&J(o.jobId)).length;
 const ordSt={open:['Need to order','#c0392b'],ordered:['Ordered','#b9770e'],received:['Received','#1e8e4e']};
 function ordCanEdit(o){return isAdmin()||(o.by===ME()&&o.status=='open')}
-function ordRow(o,showJob){const st=ordSt[o.status]||ordSt.open,ed=window._ordEdit==o.id;
+function ordRow(o,showJob){const bo=typeof boActive=='function'&&boActive(o),st=bo?['Back ordered','#a04000']:(ordSt[o.status]||ordSt.open),ed=window._ordEdit==o.id;
  if(ed)return `<div class="ordi puedit"><div class="row" style="align-items:center"><input id="oe_t" style="flex:3" value="${esc(o.text)}"><input id="oe_q" style="flex:0 0 70px;min-width:0" type="number" min="0" step="1" placeholder="Qty" value="${esc(o.qty??'')}"></div><input id="oe_n" placeholder="Note (optional)" value="${esc(o.note||'')}" style="margin-top:4px"><div style="margin-top:4px;display:flex;gap:6px"><button class="btn sm" onclick="ordSaveEdit('${o.id}')">Save</button><button class="btn sm s" onclick="window._ordEdit='';ordRedraw()">Cancel</button></div></div>`;
- const acts=[];if(isAdmin()){if(o.status=='open')acts.push(`<button class="btn sm" onclick="ordSet('${o.id}','ordered')">Mark ordered</button>`);if(o.status=='ordered')acts.push(`<button class="btn sm g" onclick="ordSet('${o.id}','received')">Received</button>`);if(o.status!='open')acts.push(`<button class="btn sm s" onclick="ordSet('${o.id}','open')" title="Put back on the list">Undo</button>`)}
+ if(isAdmin()&&window._boForm==o.id)return boForm(o);
+ if(isAdmin()&&window._boRecv==o.id)return boRecvForm(o);
+ const acts=[];if(isAdmin()){if(bo)acts.push(...boActs(o));else{if(o.status=='open')acts.push(`<button class="btn sm" onclick="ordSet('${o.id}','ordered')">Mark ordered</button>`);if(o.status=='ordered')acts.push(`<button class="btn sm g" onclick="ordSet('${o.id}','received')">Received</button>`);if(o.status!='received')acts.push(`<button class="btn sm s" onclick="boOpen('${o.id}')">Back ordered</button>`);if(o.status!='open')acts.push(`<button class="btn sm s" onclick="ordSet('${o.id}','open')" title="Put back on the list">Undo</button>`)}}
  if(ordCanEdit(o)&&o.status=='open')acts.push(`<button class="btn sm s" onclick="window._ordEdit='${o.id}';ordRedraw()">Edit</button>`);
  if(ordCanEdit(o))acts.push(`<button class="btn sm d" onclick="ordDel('${o.id}')">Delete</button>`);
- return `<div class="ordi ords-${o.status}"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="flex:1;min-width:140px">${o.qty?`<span class="ordq">${esc(o.qty)}×</span> `:''}${esc(o.text)}</b><span class="ordst" style="color:${st[1]}">${st[0]}</span></div>${o.note?`<div style="font-size:13px;white-space:pre-wrap">${esc(o.note)}</div>`:''}
+ return `<div class="ordi ords-${o.status}"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="flex:1;min-width:140px">${o.qty?`<span class="ordq">${esc(o.qty)}×</span> `:''}${esc(o.text)}</b><span class="ordst" style="color:${st[1]}">${st[0]}</span></div>${o.note?`<div style="font-size:13px;white-space:pre-wrap">${esc(o.note)}</div>`:''}${bo?boInfo(o):''}
  <div style="font-size:12px;color:var(--m)">Added by ${esc(o.byName||o.by)} · ${fmtDT(o.at)}${o.orderedAt?` · ordered by ${esc(o.orderedByName||o.orderedBy)} ${fmtDT(o.orderedAt)}`:''}${o.receivedAt?` · received ${fmtDT(o.receivedAt)}`:''}</div>${acts.length?`<div class="ordact">${acts.join('')}</div>`:''}</div>`}
 const ordSort=(a,b)=>({open:0,ordered:1,received:2}[a.status]-{open:0,ordered:1,received:2}[b.status])||String(a.at).localeCompare(String(b.at));
 function ordBox(j){return `<div class="noprint ordbox" style="margin-top:12px;border-top:1px solid var(--l);padding-top:10px"><h3 style="font-size:15px;margin:0 0 6px">🛒 Need to order <small style="color:var(--m);font-weight:400">(the office sees this list)</small></h3><div id="olist" data-job="${j.id}"></div>
  <div class="row" style="align-items:center;margin-top:6px"><input id="ot" style="flex:3" placeholder="What do we need? (part, size, brand)" onkeydown="if(event.key=='Enter')ordAdd('${j.id}')"><input id="oq" style="flex:0 0 70px;min-width:0" type="number" min="0" step="1" placeholder="Qty"></div><div class="row" style="align-items:center;margin-top:4px"><input id="on" style="flex:3" placeholder="Note (optional)"><button class="btn sm" style="flex:0" onclick="ordAdd('${j.id}')">Add to list</button></div></div>`}
 function drawOrd(jid){const el=$('#olist');if(!el)return;jid=jid||el.dataset.job;const L=(D.orders||[]).filter(o=>o.jobId==jid).sort(ordSort);el.innerHTML=L.map(o=>ordRow(o)).join('')||'<small style="color:var(--m)">Nothing on the list for this job.</small>'}
-function ordRedraw(){if($('#olist'))drawOrd();else if(tab=='orders')render()}
+function ordRedraw(){if($('#olist'))drawOrd();else if(tab=='orders'||tab=='backorder'||tab=='plist')render()}
 function ordAdd(jid){const t=$('#ot').value.trim();if(!t)return;const j=J(jid);if(!j)return;const q=$('#oq').value;const te=(j.techEmails||[]).slice();if(isTech()&&!te.includes(ME()))return alert('You can only add to jobs you are on.');
  D.orders.push({id:uid()+uid(),jobId:jid,text:t.slice(0,200),qty:q===''?null:Math.max(0,Math.round(+q)),note:$('#on').value.trim().slice(0,300),by:ME(),byName:ordWho(),at:new Date().toISOString(),status:'open',techEmails:te});
  save();$('#ot').value='';$('#oq').value='';$('#on').value='';drawOrd(jid);if(typeof cpNote=='function')cpNote('Added to the Need to order list ✔')}
@@ -1629,7 +1634,7 @@ function ordSaveEdit(id){const o=D.orders.find(x=>x.id==id);if(!o||!ordCanEdit(o
 function ordDel(id){const i=D.orders.findIndex(x=>x.id==id);if(i<0||!ordCanEdit(D.orders[i]))return;if(!confirm('Remove this item from the list?'))return;D.orders.splice(i,1);save();ordRedraw()}
 function ordSet(id,st){if(!isAdmin())return;const o=D.orders.find(x=>x.id==id);if(!o)return;const now=new Date().toISOString();o.status=st;
  if(st=='ordered'){o.orderedBy=ME();o.orderedByName=ordWho();o.orderedAt=now}if(st=='received'){o.receivedBy=ME();o.receivedAt=now;if(!o.orderedAt){o.orderedBy=ME();o.orderedByName=ordWho();o.orderedAt=now}}
- if(st=='open'){delete o.orderedBy;delete o.orderedByName;delete o.orderedAt;delete o.receivedBy;delete o.receivedAt}save();ordRedraw()}
+ if(st=='open'){delete o.orderedBy;delete o.orderedByName;delete o.orderedAt;delete o.receivedBy;delete o.receivedAt}if((st=='open'||st=='received')&&typeof boStrip=='function')boStrip(o);save();ordRedraw()}
 {const _je=jobExtras;jobExtras=function(j){const h=_je(j);if(isBilling()||!j||!j.id)return h;setTimeout(()=>drawOrd(j.id),0);return h+ordBox(j)}}
 /* owners: combined list, grouped by job */
 V.orders=()=>{if(!isAdmin())return '';const L=(D.orders||[]).filter(o=>J(o.jobId)&&(!(jf.q&&jf.q.trim())||jobMatch(J(o.jobId),jf.q)));const by={};L.forEach(o=>(by[o.jobId]=by[o.jobId]||[]).push(o));
@@ -1637,9 +1642,9 @@ V.orders=()=>{if(!isAdmin())return '';const L=(D.orders||[]).filter(o=>J(o.jobId
  const act=groups.filter(g=>g.open||g.ord),done=groups.filter(g=>!g.open&&!g.ord);
  const G=g=>`<div class="card ordg"><div class="ordjh" onclick="editJob('${g.j.id}')"><b>${esc(jName(g.j))}</b>${g.open?` <span class="ordbdg">${g.open} to order</span>`:''}${g.ord?` <span class="ordbdg o">${g.ord} ordered</span>`:''}<div style="font-size:13px;color:var(--m)">${esc(g.j.clientAddress||C(g.j.client)?.address||'')}</div></div>${g.a.map(o=>ordRow(o,1)).join('')}</div>`;
  return `<div class="card"><h2 style="margin:0">🛒 Need to order</h2><div style="color:var(--m);font-size:14px">Items the crew added on their jobs. Open items first. Tap a job to open it.</div></div>${act.map(G).join('')||'<div class="card" style="color:var(--m)">Nothing to order right now.</div>'}${done.length?`<details class="card"><summary>Received (${done.reduce((n,g)=>n+g.a.length,0)} items)</summary>${done.map(G).join('')}</details>`:''}`};
-{const _js=GROUPS.jobs.subs;GROUPS.jobs.subs=()=>isAdmin()?[['jobs','Jobs'],['orders','To order'+(ordOpenN()?' ('+ordOpenN()+')':'')]]:_js()}
+{const _js=GROUPS.jobs.subs;GROUPS.jobs.subs=()=>isAdmin()?[['jobs','Jobs'],['orders','To order'+(ordOpenN()?' ('+ordOpenN()+')':'')],['backorder','Back order'+(typeof boN=='function'&&boN()?' ('+boN()+')':'')]]:_js()}
 {const _vd=V.dash;V.dash=()=>{const h=_vd();if(!isAdmin())return h;const n=ordOpenN();return (n?`<div class="card ordhome" onclick="go('orders')"><b>🛒 ${n} item${n>1?'s':''} to order</b> <span style="color:var(--m)">from the crew · tap to see the list ›</span></div>`:'')+h}}
-{const _r=render;render=function(){if(tab=='orders'&&!isAdmin())tab='dash';const r=_r();if($('#olist')&&!window._ordEdit)drawOrd();return r}}
+{const _r=render;render=function(){if((tab=='orders'||tab=='backorder')&&!isAdmin()||(tab=='plist'&&!isTech()))tab='dash';const r=_r();if($('#olist')&&!window._ordEdit)drawOrd();return r}}
 </script>
 <style>
 .ordi{border:1px solid var(--l);border-radius:8px;padding:8px 10px;margin:6px 0;background:#fff}.ords-ordered{background:#fffaf0}.ords-received{background:#f5f5f5;opacity:.85}
@@ -1890,6 +1895,110 @@ function setTimeEdit(id,on){const w=W(id);if(!w||!isAdmin())return;w.timeEdit=!!
 {const _vw=V.workers;V.workers=()=>{const h=_vw();if(!isAdmin())return h;
  return h+`<div class="card" id="tperm"><h2>Time permissions</h2><p style="color:var(--m);margin:0 0 8px">Off = that tech can only clock in and out with the buttons. They can't add hours by hand or change times. Owners can always fix time.</p>${D.workers.map(w=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--b,#eee)"><div style="flex:1">${wChip(w.id)||esc(w.name)}</div><div style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="te_${w.id}" style="width:auto" ${w.timeEdit!==false?'checked':''} onchange="setTimeEdit('${w.id}',this.checked)"><span onclick="const c=document.getElementById('te_${w.id}');c.checked=!c.checked;setTimeEdit('${w.id}',c.checked)">Can add/edit own time</span></div></div>`).join('')}</div>`}}
 
+</script>
+<style>
+.boform{border:1px solid #e0b27a;background:#fffaf0}.boform label{display:block;font-size:12px;color:var(--m);margin:6px 0 2px}.boform input,.boform select{width:100%;min-width:0;box-sizing:border-box}
+.boinfo{font-size:13px;margin:3px 0;color:#7a3e00;overflow-wrap:anywhere}.boinfo b{color:#a04000}.bocard{margin-bottom:10px}
+.plrow{display:flex;gap:8px;align-items:center;border:1px solid var(--l);border-radius:8px;padding:6px 8px;margin:6px 0;background:#fff}.plrow>span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.plrow input{flex:0 0 64px;min-width:0;width:64px;box-sizing:border-box;text-align:center}
+.pladd{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pladd input[type=text],.pladd input:not([type]){flex:1 1 160px;min-width:0}.pladd #pl_q{flex:0 0 64px;width:64px;min-width:0}
+@media (max-width:900px){.plrow{flex-wrap:wrap}.boform .row>*{min-width:0}}
+</style>
+<script>
+/* ===== LP-19: Back order tab (owner/manager) + tech Parts list =====
+   Back order is tracked on Need-to-order items (no prices anywhere). A back-ordered item is always status "ordered" with bo:true
+   plus boQty (how many still on back order), optional boEta (date) and boNote, and boGot (how many already arrived).
+   Techs keep their normal rights (add/edit/delete their own OPEN items); the office is the only one who sets these fields. */
+const boActive=o=>!!(o&&o.bo&&o.status=='ordered');
+const boN=()=>(D.orders||[]).filter(o=>boActive(o)&&J(o.jobId)).length;
+const boRem=o=>{const n=Math.round(+(o.boQty!=null?o.boQty:o.qty));return n>0?n:1};
+const boDay=d=>{try{return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})}catch(e){return d}};
+function boStrip(o){['bo','boQty','boEta','boNote','boAt','boBy','boByName','boGot'].forEach(k=>delete o[k])}
+function boInfo(o){const n=boRem(o),od=o.boEta&&o.boEta<mdToday();
+ return `<div class="boinfo"><b>${n} on back order</b>${o.boGot?` · ${o.boGot} already arrived`:o.qty&&+o.qty!=n?` (of ${esc(o.qty)})`:''}${o.boEta?` · <span style="${od?'color:#c0392b;font-weight:700':''}">expected ${boDay(o.boEta)}${od?' (overdue)':''}</span>`:' · no date yet'}${o.boNote?`<div style="white-space:pre-wrap;color:var(--t)">${esc(o.boNote)}</div>`:''}</div>`}
+function boActs(o){return [`<button class="btn sm g" onclick="boRecvOpen('${o.id}')">Some arrived</button>`,`<button class="btn sm g" onclick="boRecvAll('${o.id}')">All received</button>`,`<button class="btn sm s" onclick="boOpen('${o.id}')">Edit back order</button>`,`<button class="btn sm s" onclick="boClear('${o.id}')" title="Take it off the back order list (stays ordered)">Not back ordered</button>`]}
+function boOpen(id){window._boRecv='';window._ordEdit='';window._boForm=id;ordRedraw()}
+function boCancel(){window._boForm='';window._boRecv='';ordRedraw()}
+function boForm(o){const q=o.boQty!=null?o.boQty:(o.qty||1);
+ return `<div class="ordi boform"><b>${o.bo?'Edit back order':'Mark back ordered'}: ${esc(o.text)}</b>
+ <label>How many are on back order</label><input id="bo_q" type="number" inputmode="numeric" min="1" step="1" value="${esc(q)}">
+ <label>Expected date (optional)</label><input id="bo_e" type="date" value="${esc(o.boEta||'')}">
+ <label>Note (optional)</label><input id="bo_n" maxlength="200" placeholder="Supplier, order #, etc." value="${esc(o.boNote||'')}">
+ <div class="ordact"><button class="btn sm" onclick="boSave('${o.id}')">Save</button><button class="btn sm s" onclick="boCancel()">Cancel</button></div></div>`}
+function boSave(id){const o=(D.orders||[]).find(x=>x.id==id);if(!o||!isAdmin())return;
+ const q=Math.round(+$('#bo_q').value);if(!(q>=1)||q>9999){cpNote('Enter how many are on back order (1 or more).');return}
+ const eta=($('#bo_e').value||'').trim(),nt=($('#bo_n').value||'').trim().slice(0,200),now=new Date().toISOString();
+ if(o.status=='open'){o.status='ordered';o.orderedBy=ME();o.orderedByName=ordWho();o.orderedAt=now}
+ if(!o.bo){o.bo=true;o.boAt=now;o.boBy=ME();o.boByName=ordWho();delete o.boGot}
+ o.boQty=q;if(eta)o.boEta=eta;else delete o.boEta;if(nt)o.boNote=nt;else delete o.boNote;
+ window._boForm='';save();ordRedraw();cpNote('Marked back ordered.')}
+function boClear(id){const o=(D.orders||[]).find(x=>x.id==id);if(!o||!isAdmin())return;boStrip(o);save();ordRedraw()}
+function boRecvOpen(id){window._boForm='';window._ordEdit='';window._boRecv=id;ordRedraw()}
+function boRecvForm(o){return `<div class="ordi boform"><b>${esc(o.text)}</b><div style="font-size:13px">${boRem(o)} on back order</div>
+ <label>How many arrived</label><input id="bo_g" type="number" inputmode="numeric" min="1" step="1" value="${boRem(o)}">
+ <div class="ordact"><button class="btn sm g" onclick="boRecvSave('${o.id}')">Save</button><button class="btn sm s" onclick="boCancel()">Cancel</button></div></div>`}
+function boRecvSave(id){const o=(D.orders||[]).find(x=>x.id==id);if(!o||!isAdmin())return;const g=Math.round(+$('#bo_g').value),rem=boRem(o);
+ if(!(g>=1)){cpNote('Enter how many arrived.');return}
+ window._boRecv='';if(g>=rem)return boRecvAll(id);
+ o.boQty=rem-g;o.boGot=(o.boGot||0)+g;save();ordRedraw();cpNote(g+' received, '+o.boQty+' still on back order.')}
+function boRecvAll(id){window._boRecv='';ordSet(id,'received')}
+V.backorder=()=>{if(!isAdmin())return '';
+ const L=(D.orders||[]).filter(o=>boActive(o)&&J(o.jobId)).sort((a,b)=>(a.boEta||'9999').localeCompare(b.boEta||'9999')||String(a.boAt||a.at).localeCompare(String(b.boAt||b.at)));
+ const units=L.reduce((s,o)=>s+boRem(o),0);
+ return `<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;flex:1;min-width:140px">⏳ Back order${L.length?` <span class="ordbdg o">${L.length}</span>`:''}</h3><button class="btn sm" onclick="boAddOpen()">+ Add back-ordered part</button></div>
+ <p style="font-size:13px;color:var(--m);margin:6px 0 0">${L.length?`${L.length} item${L.length>1?'s':''}, ${units} piece${units>1?'s':''} still on back order. Soonest expected date first.`:'Nothing is on back order. On the To order tab, tap <b>Back ordered</b> on an item that is ordered but not coming right away.'}</p></div>
+ ${L.map(o=>`<div class="card bocard"><div class="ordjh" onclick="editJob('${o.jobId}')"><b>${esc(jName(J(o.jobId)))}</b>${J(o.jobId).addr?`<div style="font-size:12px;color:var(--m)">${esc(J(o.jobId).addr)}</div>`:''}</div>${ordRow(o)}</div>`).join('')}`};
+function boAddOpen(){if(!isAdmin())return;const jl=jSorted((D.jobs||[]).filter(j=>!['Paid','Invoiced','Cancelled'].includes(j.status)));
+ const names=[...new Set([...(D.parts||[]).map(p=>p.name),...(window.cpPartNames||[])].filter(Boolean))].sort();
+ modal(`<h3 style="margin-top:0">Add a back-ordered part</h3><div class="boform" style="border:0;background:none;padding:0">
+ <label>Job</label><select id="ba_j"><option value="">Pick a job…</option>${jl.map(j=>`<option value="${esc(j.id)}">${esc(jName(j))}</option>`).join('')}</select>
+ <label>Part</label><input id="ba_t" list="ba_names" maxlength="200" placeholder="Part name"><datalist id="ba_names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <label>How many are on back order</label><input id="ba_q" type="number" inputmode="numeric" min="1" step="1" value="1">
+ <label>Expected date (optional)</label><input id="ba_e" type="date">
+ <label>Note (optional)</label><input id="ba_n" maxlength="200">
+ <div class="ordact"><button class="btn" onclick="boAddSave()">Add to back order</button><button class="btn s" onclick="modal()">Cancel</button></div></div>`)}
+function boAddSave(){if(!isAdmin())return;const jid=$('#ba_j').value,tx=($('#ba_t').value||'').trim().slice(0,200),q=Math.round(+$('#ba_q').value);
+ if(!jid||!tx||!(q>=1)){cpNote('Pick a job, a part and how many.');return}
+ const j=J(jid),now=new Date().toISOString(),eta=($('#ba_e').value||'').trim(),nt=($('#ba_n').value||'').trim().slice(0,200);
+ const o={id:uid(),jobId:jid,text:tx,qty:q,note:'',by:ME(),byName:ordWho(),at:now,status:'ordered',techEmails:(j&&j.techEmails)||[],orderedBy:ME(),orderedByName:ordWho(),orderedAt:now,bo:true,boQty:q,boAt:now,boBy:ME(),boByName:ordWho()};
+ if(eta)o.boEta=eta;if(nt)o.boNote=nt;(D.orders=D.orders||[]).push(o);save();modal();render();cpNote('Added to back order.')}
+
+/* ---- Tech Parts list: build a list (catalog names + free text), then add it all to Need-to-order in one step ---- */
+const PL={d:null};
+const plKey=()=>'cp-plist-'+(ME()||'x');
+function plLoad(){if(!PL.d||PL.k!=plKey()){PL.k=plKey();try{PL.d=JSON.parse(localStorage.getItem(PL.k)||'null')}catch(e){}if(!PL.d||!Array.isArray(PL.d.items))PL.d={job:'',items:[]}}return PL.d}
+function plSave(){try{localStorage.setItem(PL.k,JSON.stringify(PL.d))}catch(e){}}
+function plJobs(){return typeof puJobs=='function'?puJobs().filter(j=>!['Paid','Invoiced','Cancelled'].includes(j.status)):[]}
+function plPick(){const d=plLoad(),jl=plJobs();if(d.job&&jl.some(j=>j.id==d.job))return d.job;
+ const w=typeof myWorkerId=='function'?myWorkerId():'';const op=(D.entries||[]).find(e=>e.worker==w&&!e.out&&jl.some(j=>j.id==e.job));
+ return op?op.job:(jl.length==1?jl[0].id:'')}
+V.plist=()=>{if(!isTech())return '';const d=plLoad(),jl=plJobs(),jid=plPick(),names=fcNames();
+ const mine=(D.orders||[]).filter(o=>o.by==ME()&&J(o.jobId)).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,12);
+ return `<div class="card"><h3 style="margin-top:0">📝 Parts list</h3><p style="font-size:13px;color:var(--m);margin:0 0 8px">Build your list, then add it all to the order list in one step. The office sees it on their To order list.</p>
+ <label style="font-size:12px;color:var(--m)">Job</label><select id="pl_j" style="width:100%;min-width:0;box-sizing:border-box" onchange="plJob(this.value)"><option value="">Pick a job…</option>${jl.map(j=>`<option value="${esc(j.id)}"${j.id==jid?' selected':''}>${esc(jName(j))}</option>`).join('')}</select>
+ <div class="pladd" style="margin-top:8px"><input id="pl_t" list="pl_names" maxlength="200" placeholder="Part name (pick or type your own)" onkeydown="if(event.key=='Enter'){event.preventDefault();plAdd()}"><datalist id="pl_names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><input id="pl_q" type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="Quantity"><button class="btn sm" onclick="plAdd()">Add</button></div>
+ <div id="pl_list" style="margin-top:8px">${d.items.length?d.items.map((it,i)=>`<div class="plrow"><span>${esc(it.t)}</span><input type="number" inputmode="numeric" min="1" step="1" value="${esc(it.q)}" aria-label="Quantity of ${esc(it.t)}" onchange="plQty(${i},this.value)"><button class="btn sm d" onclick="plDel(${i})" aria-label="Remove">✕</button></div>`).join(''):'<p style="font-size:13px;color:var(--m);margin:4px 0">Nothing on your list yet.</p>'}</div>
+ ${d.items.length?`<div class="ordact" style="margin-top:8px"><button class="btn" onclick="plSend()">Add all ${d.items.length} to the order list</button><button class="btn s" onclick="plClear()">Clear list</button></div>`:''}</div>
+ ${mine.length?`<div class="card"><h3 style="margin-top:0">My order items</h3>${mine.map(o=>`<div style="font-size:12px;color:var(--m);margin-top:6px">${esc(jName(J(o.jobId)))}</div>${ordRow(o)}`).join('')}</div>`:''}`};
+function plJob(v){plLoad().job=v;plSave()}
+function plAdd(){const d=plLoad(),t=($('#pl_t').value||'').trim().slice(0,200),q=Math.round(+$('#pl_q').value)||1;
+ if(!t){cpNote('Type or pick a part name.');return}
+ const jj=$('#pl_j');if(jj)d.job=jj.value;
+ const ex=d.items.find(x=>x.t.toLowerCase()==t.toLowerCase());if(ex)ex.q=Math.min(9999,ex.q+Math.max(1,q));else d.items.push({t,q:Math.min(9999,Math.max(1,q))});
+ plSave();render();setTimeout(()=>{const e=$('#pl_t');if(e)e.focus()},0)}
+function plQty(i,v){const d=plLoad(),n=Math.round(+v);if(d.items[i]){d.items[i].q=n>=1?Math.min(n,9999):1;plSave();render()}}
+function plDel(i){const d=plLoad();d.items.splice(i,1);plSave();render()}
+function plClear(){const d=plLoad();d.items=[];plSave();render()}
+function plSend(){if(!isTech()||window._plBusy)return;const d=plLoad(),jid=($('#pl_j')||{}).value||plPick(),j=J(jid);
+ if(!d.items.length)return;if(!j){cpNote('Pick the job this list is for.');return}
+ const te=j.techEmails||[];if(!te.includes(ME())){cpNote('You are not on that job.');return}
+ window._plBusy=1;setTimeout(()=>window._plBusy=0,1500);
+ const at=new Date().toISOString(),n=d.items.length;
+ d.items.forEach(it=>(D.orders=D.orders||[]).push({id:uid()+uid(),jobId:jid,text:it.t,qty:it.q,note:'',by:ME(),byName:ordWho(),at,status:'open',techEmails:te}));
+ d.items=[];d.job=jid;plSave();save();render();cpNote('Added '+n+' item'+(n>1?'s':'')+' to the order list ✔')}
+/* keep what is typed while the list refreshes in the background */
+{const _rr=window.rerender;window.rerender=()=>{const a=document.activeElement;if(tab=='plist'&&!$('#modal').innerHTML&&a&&/^pl_/.test(a.id||'')){clearTimeout(PL.rt);PL.rt=setTimeout(()=>window.rerender(),1200);return}_rr()}}
+/* Parts list tab for techs, right after Jobs */
+{const _s=GROUPS.jobs.subs;GROUPS.jobs.subs=function(){const a=_s.apply(this,arguments).slice();if(!isTech())return a;const i=a.findIndex(s=>s[0]=='used');a.splice(i<0?a.length:i,0,['plist','Parts list']);return a}}
 </script>
 <script>
 /* ---------- Offline clock ----------
@@ -2290,7 +2399,7 @@ async function start(){
       {const nm=[...new Set((D.parts||[]).map(p=>String(p.name||'').trim()).filter(Boolean))].sort();const sn=JSON.stringify(nm);if(full||sn!==last.pn)ops.push(['set',F.doc(co,'partNames','list'),{names:nm,at:new Date().toISOString()}]);next.pn=sn}
       const m=stable(pubPayload(D));if(full||m!==last.meta)ops.push(['set',pubRef,clean(pubPayload(D))]);next.meta=m;
     }else if(role==='tech'){
-      for(const k in TECHW){const {f,del}=TECHW[k],c=SPEC[k].c,pt=last[k]||{},cur={};(D[k]||[]).forEach(t=>{const s=stable(t);cur[t.id]=s;if(pt[t.id]!==s&&t[f]===me)ops.push(['set',F.doc(co,c,t.id),clean(t)])});
+      for(const k in TECHW){const {f,del}=TECHW[k],c=SPEC[k].c,pt=last[k]||{},cur={};(D[k]||[]).forEach(t=>{const s=stable(t);cur[t.id]=s;if(pt[t.id]!==s&&t[f]===me&&(k!=='orders'||!t.status||t.status==='open'))ops.push(['set',F.doc(co,c,t.id),clean(t)])});
         if(del)for(const id in pt)if(!(id in cur)&&JSON.parse(pt[id])[f]===me)ops.push(['del',F.doc(co,c,id)]);next[k]=cur}
       const pj=last.jobs||{},cj={};(D.jobs||[]).forEach(j=>{const s=stable(j);cj[j.id]=s;if(pj[j.id]&&pj[j.id]!==s){const o=JSON.parse(pj[j.id]);const fin=o.status!==j.status&&j.status==='Completed'&&j.finishedBy===me;if(fin||stable(o.techNotes)!==stable(j.techNotes)||stable(o.checklist)!==stable(j.checklist))ops.push(['upd',F.doc(co,'jobs',j.id),Object.assign({techNotes:j.techNotes||'',checklist:clean(j.checklist||[]),updatedBy:me},fin?Object.assign({status:'Completed',finishedBy:me,finishedByName:j.finishedByName||'',finishedAt:j.finishedAt},j.restock?{restock:clean(j.restock)}:{},j.finishSummary?{finishSummary:clean(j.finishSummary)}:{}):{})])}});next.jobs=cj;
     }
