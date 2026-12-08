@@ -398,15 +398,15 @@ V.sheets=()=>{if(!sw.week)sw.week=ymd(weekStart(new Date()));const ws=new Date(s
  return `<div class="card"><h2>${wChip(w.id)||esc(w.name)}${tag(w)} <small style="color:var(--m);font-weight:400">· ${money(w.rate)}/hr · week of ${ws.toLocaleDateString()}</small></h2><div class="tw"><table class="tsdj"><tr><th></th>${days.map(d=>`<th>${d.toLocaleDateString([], {weekday:'short',month:'numeric',day:'numeric'})}</th>`).join('')}<th>Total</th></tr>
  <tr><th data-tip="Clocked in for the day. This is what payroll uses.">Day (paid)</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}"><b>${dh(d).toFixed(2)}</b>${hz(dhx(d))}</td>`).join('')}<td data-d="Total"><b>${tot.toFixed(2)}</b>${hz(sx(L))}</td></tr>
  <tr><th data-tip="Time on a job clock. This is what you can bill the customer.">Job (billable)</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${jh(d).toFixed(2)}${hz(jhx(d))}${jn(d)}</td>`).join('')}<td data-d="Total"><b>${jt.toFixed(2)}</b>${hz(sx(JL))}</td></tr>
- <tr class="tsun"><th data-tip="Day hours not on any job: driving, shop time, supply runs.">Not on a job</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${Math.max(0,dh(d)-jh(d)).toFixed(2)}</td>`).join('')}<td data-d="Total"><b>${Math.max(0,tot-jt).toFixed(2)}</b></td></tr></table></div>
+ <tr class="tsun"><th data-tip="Day hours not on any job: driving, shop time, supply runs.">Not on a job</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${Math.max(0,dh(d)-jh(d)).toFixed(2)}</td>`).join('')}<td data-d="Total"><b>${Math.max(0,tot-jt).toFixed(2)}</b></td></tr>${brkRow(L,days)}</table></div>
  <div style="margin:10px 0;font-size:15px"><b>Total hours: ${tot.toFixed(2)}</b>${hz(sx(L))} · Billable: <b>${jt.toFixed(2)}</b> · <b>Labor cost: ${money(tot*w.rate)}</b></div><details><summary style="cursor:pointer;color:var(--b)">Entries (${A.length})</summary>${timeTable(A)}<button class="btn sm s noprint" onclick="editTime(null,'${w.id}')">+ Add entry</button></details></div>`}).join('')||'<div class="card">No workers yet.</div>'}`};
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}
 function exportHoursCSV(){const ws=new Date(sw.week+'T00:00'),we=new Date(ws);we.setDate(we.getDate()+7);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
  const rows=[['Worker','Type','Date','Clock In','Clock Out','Hours (rounded 0.25)','Exact h:mm','Customer / job','Job #']];mergeT(D.time.filter(t=>(!sw.worker||t.worker==sw.worker)&&new Date(t.in)>=ws&&new Date(t.in)<we).sort((a,b)=>a.in.localeCompare(b.in))).forEach(t=>{const w=W(t.worker)||{},j=J(t.job);
-  rows.push([w.name,t.kind=='job'?'Job':t.kind=='day'?'Day':'Day+Job',ymd(t.in),new Date(t.in).toLocaleTimeString(),t.out?new Date(t.out).toLocaleTimeString():'ON CLOCK',hrs(t).toFixed(2),hmx(hrsX(t)),j?jName(j):'',j?.num||'']);});
+  rows.push([w.name,t.kind=='job'?'Job':t.kind=='day'?'Day':'Day+Job',ymd(t.in),new Date(t.in).toLocaleTimeString(),t.out?new Date(t.out).toLocaleTimeString():'ON CLOCK',hrs(t).toFixed(2),hmx(hrsX(t)),j?jName(j):'',j?.num||'']);const br=brkCsvRow(t);if(br)rows.push([w.name,...br,'Lunch / break','']);});
  dl('timesheet-hours_'+sw.week+'.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 function exportCSV(){if(!isOwner())return exportHoursCSV();const ws=new Date(sw.week+'T00:00'),we=new Date(ws);we.setDate(we.getDate()+7);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
- const rows=[['Worker','Rate','Type','Date','Clock In','Clock Out','Hours (rounded 0.25)','Exact h:mm','Labor Cost (day time only, rounded hours)','Customer / job','Job #','Clock-ins']];mergeT(D.time.filter(t=>(!sw.worker||t.worker==sw.worker)&&new Date(t.in)>=ws&&new Date(t.in)<we).sort((a,b)=>a.in.localeCompare(b.in))).forEach(t=>{const w=W(t.worker)||{},j=J(t.job);rows.push([w.name,w.rate,t.kind=='job'?'Job':t.kind=='day'?'Day':'Day+Job',ymd(t.in),new Date(t.in).toLocaleTimeString(),t.out?new Date(t.out).toLocaleTimeString():'ON CLOCK',hrs(t).toFixed(2),hmx(hrsX(t)),isDayT(t)?(hrs(t)*(w.rate||0)).toFixed(2):'',j?jName(j):'',j?.num||'',t.parts?t.parts.length:1])});
+ const rows=[['Worker','Rate','Type','Date','Clock In','Clock Out','Hours (rounded 0.25)','Exact h:mm','Labor Cost (day time only, rounded hours)','Customer / job','Job #','Clock-ins']];mergeT(D.time.filter(t=>(!sw.worker||t.worker==sw.worker)&&new Date(t.in)>=ws&&new Date(t.in)<we).sort((a,b)=>a.in.localeCompare(b.in))).forEach(t=>{const w=W(t.worker)||{},j=J(t.job);rows.push([w.name,w.rate,t.kind=='job'?'Job':t.kind=='day'?'Day':'Day+Job',ymd(t.in),new Date(t.in).toLocaleTimeString(),t.out?new Date(t.out).toLocaleTimeString():'ON CLOCK',hrs(t).toFixed(2),hmx(hrsX(t)),isDayT(t)?(hrs(t)*(w.rate||0)).toFixed(2):'',j?jName(j):'',j?.num||'',t.parts?t.parts.length:1]);const br=brkCsvRow(t);if(br)rows.push([w.name,w.rate,br[0],br[1],br[2],br[3],br[4],br[5],'0.00','Lunch / break','',1])});
  dl('timesheet_'+sw.week+'.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 V.workers=()=>`<div class="card"><h2>Workers</h2><div class="row" style="align-items:end"><div><label>Name</label><input id="wn"></div><div><label>Hourly rate ($)</label><input id="wr" type="number" step="0.01"></div><div style="flex:0"><button class="btn" onclick="addWorker()">Add</button></div></div></div><div class="card"><div class="tw"><table><tr><th>Name</th><th>Rate</th><th>Hours this week</th><th></th></tr>${D.workers.map(w=>`<tr><td><input value="${esc(w.name)}" onchange="W('${w.id}').name=this.value;save()">${tag(w)}</td><td><input type="number" step="0.01" style="max-width:110px" value="${w.rate}" onchange="W('${w.id}').rate=+this.value;save()"></td><td>${D.time.filter(t=>isDayT(t)&&t.worker==w.id&&new Date(t.in)>=weekStart(new Date())).reduce((s,t)=>s+hrs(t),0).toFixed(2)}</td><td><button class="btn sm d" onclick="if(confirm('Remove worker? Time entries stay.')){D.workers=D.workers.filter(x=>x.id!='${w.id}');save();render()}">Remove</button></td></tr>`).join('')}</table></div></div>`;
 function addWorker(){const n=$('#wn').value.trim();if(!n)return alert('Name required');D.workers.push({id:uid(),name:n,rate:isOwner()&&$('#wr')?+$('#wr').value||0:0});save();render()}
@@ -425,7 +425,7 @@ const OWNER_EMAILS=['cdbonser@gmail.com','thecentralplumber@gmail.com'];
 const isOwner=()=>window.userRole?window.userRole==='owner':(!window.userEmail||OWNER_EMAILS.includes(String(window.userEmail).toLowerCase())); // offline/unconfigured = single-device owner
 const isManager=()=>window.userRole==='manager';
 const isAdmin=()=>isOwner()||isManager(); /* operational; not pay/cost/profit */
-function norm(x){if(!x)return x;['workers','clients','quotes','jobs','time','parts','templates','invoices','recurring','checklistTemplates','users','notes','leads','messages','priceImports','orders','used','pto','holidays'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});x.seq=Object.assign({q:1001,j:1,i:1001},x.seq||{});x.settings=x.settings||blank().settings;return x}
+function norm(x){if(!x)return x;['workers','clients','quotes','jobs','time','parts','templates','invoices','recurring','checklistTemplates','users','notes','leads','messages','priceImports','orders','used','pto','holidays','invTrash'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});x.seq=Object.assign({q:1001,j:1,i:1001},x.seq||{});x.settings=x.settings||blank().settings;return x}
 norm(D);
 
 {const _setD=window.setD;window.setD=x=>_setD(norm(x))}
@@ -572,7 +572,7 @@ function derive(){if(isAdmin()){D.jobs.forEach(j=>{const c=C(j.client);if(c){j.c
 /* ---------- jobTable: client from denormalised fields for techs ---------- */
 cname=function(id){const c=C(id);if(c)return esc(c.name);const j=D.jobs.find(x=>x.client==id&&x.clientName);return j?esc(j.clientName):'<i>—</i>'};
 
-timeTable=function(L){L=mergeT(L);return L.length?`<div class="tw"><table><tr><th>Worker</th><th>Job</th><th>In</th><th>Out</th><th>Hours</th><th></th></tr>${L.map(t=>`<tr${t.parts?' class="tmerged"':''}><td>${wChip(t.worker)||esc(W(t.worker)?.name||'')}${tag(t)}</td><td>${tKind(t)} ${t.job?esc(J(t.job)?jName(J(t.job)):''):(t.kind=='job'?'—':'')}${t.parts?`<br><small style="color:var(--m)">${t.parts.length} clock-ins combined</small>`:''}</td><td>${fmtDT(t.in)}</td><td>${t.out?fmtDT(t.out):'<b class="on-clock">on clock</b>'}</td><td>${hrs(t).toFixed(2)}${hx(hrsX(t))}</td><td>${t.parts?`<button class="btn sm s" onclick="editParts('${t.parts.map(p=>p.id).join(',')}')">Edit (${t.parts.length})</button>`:`<button class="btn sm s" onclick="editTime('${t.id}')">Edit</button>`}</td></tr>`).join('')}</table></div>`:'<span style="color:var(--m)">No entries.</span>'};
+timeTable=function(L){L=mergeT(L);return L.length?`<div class="tw"><table><tr><th>Worker</th><th>Job</th><th>In</th><th>Out</th><th>Hours</th><th></th></tr>${L.map(t=>`<tr${t.parts?' class="tmerged"':''}><td>${wChip(t.worker)||esc(W(t.worker)?.name||'')}${tag(t)}</td><td>${tKind(t)} ${t.job?esc(J(t.job)?jName(J(t.job)):''):(t.kind=='job'?'—':'')}${t.parts?`<br><small style="color:var(--m)">${t.parts.length} clock-ins combined</small>`:''}</td><td>${fmtDT(t.in)}</td><td>${t.out?fmtDT(t.out):'<b class="on-clock">on clock</b>'}${brkNote(t)}</td><td>${hrs(t).toFixed(2)}${hx(hrsX(t))}</td><td>${t.parts?`<button class="btn sm s" onclick="editParts('${t.parts.map(p=>p.id).join(',')}')">Edit (${t.parts.length})</button>`:`<button class="btn sm s" onclick="editTime('${t.id}')">Edit</button>`}</td></tr>`).join('')}</table></div>`:'<span style="color:var(--m)">No entries.</span>'};
 
 /* ---------- tech-scoped views ---------- */
 {const _vc=V.clock;V.clock=()=>asTech(_vc)}
@@ -678,8 +678,8 @@ function techJob(id){const j=J(id);if(!j)return;const c=C(j.client)||{name:j.cli
 /* photos: compressed JPEG (max 1280px). Stored in IndexedDB offline, or Firestore chunks when signed in (module overrides photoStore) */
 const idb={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('cp-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
  async run(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('p',mode),rq=fn(t.objectStore('p'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})}};
-window.localPhotoStore={async list(jid){return ((await idb.run('readonly',s=>s.getAll()))||[]).filter(p=>p.jobId==jid).map(p=>({...p,data:undefined,_d:p.data}))},async get(p){return p._d},
- async add(j,tag,data){const p={id:uid(),jobId:j.id,tag,by:ME(),byName:phName(),at:new Date().toISOString(),data};await idb.run('readwrite',s=>s.put(p));return p},async del(p){await idb.run('readwrite',s=>s.delete(p.id))}};
+window.localPhotoStore={async list(jid){return ((await idb.run('readonly',s=>s.getAll()))||[]).filter(p=>p.jobId==jid&&p.kind!=='file').map(p=>({...p,data:undefined,_d:p.data}))},async files(jid){return ((await idb.run('readonly',s=>s.getAll()))||[]).filter(p=>p.jobId==jid&&p.kind==='file').map(p=>({...p,data:undefined,_d:p.data}))},async get(p){return p._d},
+ async add(j,tag,data,extra){const p={...(extra||{}),id:uid(),jobId:j.id,tag,by:ME(),byName:phName(),at:new Date().toISOString(),data};await idb.run('readwrite',s=>s.put(p));return p},async del(p){await idb.run('readwrite',s=>s.delete(p.id))}};
 window.photoStore=window.localPhotoStore;
 function compress(file){return new Promise((res,rej)=>{const done=(im,w,h,free)=>{const M=1280,k=Math.min(1,M/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(free)free();let q=0.75,d=c.toDataURL('image/jpeg',q);while(d.length>2.5e6&&q>0.3){q-=0.15;d=c.toDataURL('image/jpeg',q)}res(d)};const legacy=()=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>done(im,im.width,im.height,()=>URL.revokeObjectURL(u));im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Not an image'))};im.src=u};if(typeof createImageBitmap==='function')createImageBitmap(file).then(b=>done(b,b.width,b.height,()=>b.close&&b.close())).catch(legacy);else legacy()})}
 const phName=()=>W(myWorkerId())?.name||(D.users.find(u=>u.id==ME())||{}).name||(ME()?ME().split('@')[0]:'Owner');window.phName=phName;
@@ -902,7 +902,7 @@ let lastSub={};try{lastSub=JSON.parse(localStorage.getItem('cp-lastsub'))||{}}ca
 function goGroup(g){if(g=='more'){if(groupOf(tab)=='more'&&tab!='more'){go('more');return}go(lastSub.more&&lastSub.more!='more'&&isAdmin()?'more':'more');return}const subs=GROUPS[g].subs();const t=subs.some(s=>s[0]==lastSub[g])?lastSub[g]:subs[0][0];if(t==tab&&g==groupOf(tab)){scrollTo(0,0);return}go(t)}
 V.more=()=>`<div class="card morelist">${MORE.map(([k,l,i])=>{const lab=k==='settings'&&!isOwner()?'Settings':l;return `<button onclick="go('${k}')"><span class="mi">${i}</span><span style="flex:1;text-align:left">${lab}</span><span style="color:var(--m)">›</span></button>`}).join('')}</div>`;
 document.body.insertAdjacentHTML('beforeend','<nav id="bnav" class="noprint"></nav>');
-{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto','plist'].includes(tab)){tab='dash';_r()}
+{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto','plist','cdir'].includes(tab)){tab='dash';_r()}
  const g=groupOf(tab);if(tab!='more'){lastSub[g]=tab;localStorage.setItem('cp-lastsub',JSON.stringify(lastSub))}
  if(location.hash.slice(1)!=tab)history.replaceState(null,'','#'+tab);
  const nl=typeof openLeads=='function'?openLeads().length:0;
@@ -1103,7 +1103,7 @@ const G_OWNER=[...G_COMMON,
 ['Quotes',['Tap Sales, then Quotes, then + New quote.','Pick the customer. Use "Start from template" to fill in parts and labor from a saved package. You can add more than one.','Use + Labor, + Part/material and + Service fee to add lines. Change qty and price as needed.','Your cost, profit and margin show at the bottom. Only owners see this, and it never prints.','Save it, then Print / Save PDF to give it to the customer.','When they say yes, set it to Approved and tap Convert to job.']],
 ['Invoices and payments',['Tap Sales, then Invoices, then + New invoice. Or tap Create invoice on a job or approved quote.','Invoice numbers (INV-1001...) are made for you. Due date defaults to 15 days.','Tap Mark sent when you give it to the customer. Past the due date it turns Overdue on its own.','Tap Record payment for cash, check or card. Partial payments are fine; the balance updates.','When fully paid it shows Paid and the job is marked Paid.','Tap Print / Save PDF to print or save a PDF. Tap Email / Share only when you want to send it.']],
 ['Printing quotes and invoices',['Open the quote or invoice and tap Print / Save PDF.','In the print window, open More settings and turn off "Headers and footers" for a clean page.','Tap Save PDF to keep a PDF, or Email / Share to send it.','Address, license #, terms and payment methods come from Settings.']],
-['Clients',['Tap Sales, then Clients. Tap + Add to add a customer with name, phone, email and address.','Tap a customer to see and edit their info.']],
+['Clients',['Tap Sales, then Clients. Type the name, phone, email and address at the top, then tap Add.','Change a name, phone or address right in the list. Tap Details to add an email, a second contact, a gate code or private notes.']],
 ['Price book (job templates)',['Tap More, then Price book & checklists.','Tap + New template. Name it (like "Water heater install - 50 gal gas"), add parts with qty, labor hours, trip fee and notes.','Use templates on new quotes with "Start from template".','Items named "Sample -" are examples. Delete them or use Clear sample data in Settings.']],
 ['Parts catalog',['Tap More, then Parts catalog. Add each part with your cost and either a sell price or markup %.','"Last cost paid" updates on its own when you enter an actual cost on a job.']],
 ['Profit and reports',['The Home screen shows profit by month and by job: Invoiced (billed), Collected (paid), cost and profit.','Draft invoices are not counted. Invoices with no part costs count as all profit, with a note.','Tap More, then Reports for revenue by month, quote win rate, jobs by status, hours by worker, top customers and money owed.','Costs and profit are only visible to owners.']],
@@ -1268,7 +1268,7 @@ function whosWhere(){const t=tod(),d0=new Date(t+'T00:00'),now=new Date();
   if(run&&!js.some(j=>j.id==run.job)&&J(run.job))js.unshift(J(run.job));
   js.sort((a,b)=>(run&&b.id==run.job)-(run&&a.id==run.job)||(a.when||'').localeCompare(b.when||''));
   const jobH=id=>mergeT(D.time.filter(e=>isJobT(e)&&e.worker==w.id&&e.job==id)).reduce((s,e)=>s+hrs(e),0);
-  return `<div class="card ww" style="--wc:${wCol(w.id)}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">${wChip(w.id)}<span class="${open?'on':'off'}" data-tip="${open?'Clocked in for the day':'Not clocked in for the day'}">${open?`🟢 Day clock ${hm(hrsX(open))} (since ${new Date(open.in).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})})`:'⚪ Off clock'}</span></div>
+  return `<div class="card ww" style="--wc:${wCol(w.id)}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">${wChip(w.id)}<span class="${open?'on':'off'}" data-tip="${open?'Clocked in for the day':'Not clocked in for the day'}">${open?`🟢 Day clock ${hm(hrsX(open))} (since ${new Date(open.in).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})})`:(typeof lunchOpen=='function'&&lunchOpen(w.id)?'☕ On lunch since '+brkT(lunchOpen(w.id).since):'⚪ Off clock')}</span></div>
   <div class="wtot">Today: <b>${hm(todayH)}</b> day clock${run?'':open?' · <b>not on a job</b>':''}</div>
   ${js.map(j=>{const a=wAddr(j),cur=run&&run.job==j.id;return `<div class="wj" ${cur?'style="outline:2px solid var(--wc)"':''}><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>${esc(jName(j))}</b><span class="pill ${j.status}">${j.status}</span></div>
    <div style="font-size:13px">${cur?`<b>Working here now</b> (job clock ${hm(hrsX(run))}) · `:''}${j.when?fmtDT(j.when):'No time set'} · ${esc((j.desc||'').slice(0,60))}</div>
@@ -1290,9 +1290,9 @@ function tBy(t){if(t&&isAdmin()&&ME())t.by=ME()}
 function wWho(w){return w==myWorkerId()?'You':(noSample(W(w)?.name||'').trim()||'This worker')}
 function jcMigrate(){/* open legacy entries (no kind) are split once into a day entry + a job entry, so the two clocks can run separately. Closed legacy entries stay as-is and count as both. */
  let ch=0;D.time.filter(t=>!t.out&&!t.kind&&canClock(t.worker)).forEach(t=>{const j=t.job;t.kind='day';if(j){t.job='';const n={id:uid(),worker:t.worker,job:j,kind:'job',in:t.in,out:null};if(t.email)n.email=t.email;else if(!isAdmin())n.email=ME();D.time.push(n)}ch=1});if(ch)save()}
-function dayIn(w){if(!canClock(w))return;if(dayOpen(w))return;tNew(w,'day');save();render()}
+function dayIn(w){if(!canClock(w))return;if(dayOpen(w))return;const lo=typeof lunchOpen=='function'&&lunchOpen(w),nd=tNew(w,'day');if(lo)nd.back=1;save();render()}
 function dayOutW(w){if(!canClock(w))return;const now=new Date().toISOString();const r=jobOpen(w);if(r){r.out=now;tBy(r)}const d=dayOpen(w);if(d){d.out=now;tBy(d)}save();render();const me=w==myWorkerId();if(r)cpNote((me?'Clocked out for the day. Your':wWho(w)+' is clocked out for the day. Their')+' job clock on '+(J(r.job)?jName(J(r.job)):'the job')+' was stopped too.');else if(!me&&d)cpNote(wWho(w)+' is clocked out for the day.')}
-function jobStart(w,jid){if(!canClock(w))return;const now=new Date().toISOString();let msg='';const me=w==myWorkerId();if(!dayOpen(w)){tNew(w,'day');msg=me?'You were not clocked in for the day, so I clocked you in. ':'Not clocked in for the day, so I clocked them in. '}const r=jobOpen(w);if(r){if(r.job==jid)return;r.out=now;tBy(r);msg+='Stopped '+(J(r.job)?jName(J(r.job)):'the other job')+'. '}tNew(w,'job',jid);save();render();cpNote((me?'':wWho(w)+': ')+msg+'Job clock started on '+(J(jid)?jName(J(jid)):'job')+'.')}
+function jobStart(w,jid){if(!canClock(w))return;const now=new Date().toISOString();let msg='';const me=w==myWorkerId();if(!dayOpen(w)){const lo=typeof lunchOpen=='function'&&lunchOpen(w),nd=tNew(w,'day');if(lo){nd.back=1;msg=me?'Back from lunch. ':'Back from lunch. '}else msg=me?'You were not clocked in for the day, so I clocked you in. ':'Not clocked in for the day, so I clocked them in. '}const r=jobOpen(w);if(r){if(r.job==jid)return;r.out=now;tBy(r);msg+='Stopped '+(J(r.job)?jName(J(r.job)):'the other job')+'. '}tNew(w,'job',jid);save();render();cpNote((me?'':wWho(w)+': ')+msg+'Job clock started on '+(J(jid)?jName(J(jid)):'job')+'.')}
 function jobStop(w){if(!canClock(w))return;const r=jobOpen(w);if(!r)return;r.out=new Date().toISOString();tBy(r);save();render();cpNote((w==myWorkerId()?'':wWho(w)+': ')+'Job clock stopped on '+(J(r.job)?jName(J(r.job)):'job')+'. Still clocked in for the day.')}
 /* old entry points keep working */
 clockIn=function(w){const sel=$('#cj_'+w);const jid=sel&&sel.value;if(jid)jobStart(w,jid);else dayIn(w)};
@@ -1421,7 +1421,7 @@ V.bhours=()=>{const {ws,E}=bhData();const sum=(L,f)=>L.reduce((s,t)=>s+f(t),0);
  const cards=ws.map(w=>{const A=E.filter(t=>t.worker==w.id);if(!A.length&&!bh.worker)return '';const Dl=A.filter(isDayT),Jl=mergeT(A.filter(isJobT));
   return `<div class="card bhw"><h2>${wChip(w.id)||wEsc(w.name)}</h2>
   <div class="bhtot"><div><span>Day (paid)</span><b>${sum(Dl,hrs).toFixed(2)}</b>${hx(sum(Dl,hrsX))}</div><div><span>On jobs</span><b>${sum(Jl,hrs).toFixed(2)}</b>${hx(sum(Jl,hrsX))}</div></div>
-  ${Dl.length?`<h3>Day clock</h3><div class="tw"><table class="bht"><tr><th>Date</th><th>In</th><th>Out</th><th class="r">Hours</th></tr>${Dl.map(t=>`<tr><td>${bhD(t.in)}</td><td>${bhT(t.in)}</td><td>${bhT(t.out)}</td><td class="r"><b>${hrs(t).toFixed(2)}</b>${hx(hrsX(t))}</td></tr>`).join('')}</table></div>`:'<p class="bhnone">No day clock time.</p>'}
+  ${Dl.length?`<h3>Day clock</h3><div class="tw"><table class="bht"><tr><th>Date</th><th>In</th><th>Out</th><th class="r">Hours</th></tr>${Dl.map(t=>`<tr><td>${bhD(t.in)}</td><td>${bhT(t.in)}</td><td>${bhT(t.out)}${brkNote(t)}</td><td class="r"><b>${hrs(t).toFixed(2)}</b>${hx(hrsX(t))}</td></tr>`).join('')}</table></div>`:'<p class="bhnone">No day clock time.</p>'}
   ${Jl.length?`<h3>Job clock</h3><div class="tw"><table class="bht"><tr><th>Date</th><th>Job</th><th>Start–Stop</th><th class="r">Hours</th></tr>${Jl.map(t=>{const j=bhJob(t.job);return `<tr><td>${bhD(t.in)}</td><td><b>${wEsc(j.num)}</b><br><small>${wEsc(j.cust)}</small></td><td>${bhT(t.in)}–${bhT(t.out)}${tPartsNote(t)}</td><td class="r"><b>${hrs(t).toFixed(2)}</b>${hx(hrsX(t))}</td></tr>`}).join('')}</table></div>`:''}</div>`}).join('');
  const jk=Object.keys(jobs).sort((a,b)=>bhJob(a).num.localeCompare(bhJob(b).num));
  return `<div class="card noprint"><h2>Hours <small style="font-weight:400;color:var(--m)">· view only</small></h2><div class="row" style="align-items:end"><div><label>Worker</label><select onchange="bh.worker=this.value;render()">${opt(D.workers.map(w=>[w.id,w.name]),bh.worker,'All workers')}</select></div><div><label>From</label><input type="date" value="${bh.from}" onchange="bh.from=this.value;render()"></div><div><label>To</label><input type="date" value="${bh.to}" onchange="bh.to=this.value;render()"></div></div>
@@ -1441,7 +1441,7 @@ function bpLabel(id){const j=bhJob(id);return [j.num,j.cust].filter(Boolean).joi
 function bpRows(){const {ws,E}=bhData();const out=[];const jobs={};
  ws.forEach(w=>{const A=E.filter(t=>t.worker==w.id);if(!A.length&&!bh.worker)return;const Dl=A.filter(isDayT),Jl=mergeT(A.filter(isJobT));
   out.push({k:'h',t:w.name||'Worker'});out.push({k:'s',t:`Day (paid): ${Dl.reduce((s,t)=>s+hrs(t),0).toFixed(2)} h    On jobs: ${Jl.reduce((s,t)=>s+hrs(t),0).toFixed(2)} h`});
-  if(Dl.length){out.push({k:'th',c:['Date','In','Out','','Hours']});Dl.forEach(t=>out.push({k:'r',c:[bhD(t.in),bpTxt(bhT(t.in)),bpTxt(bhT(t.out)),'',hrs(t).toFixed(2)]}))}else out.push({k:'s',t:'No day clock time.'});
+  if(Dl.length){out.push({k:'th',c:['Date','In','Out','','Hours']});Dl.forEach(t=>{out.push({k:'r',c:[bhD(t.in),bpTxt(bhT(t.in)),bpTxt(bhT(t.out)),'',hrs(t).toFixed(2)]});const bt=brkTxt(t);if(bt)out.push({k:'r',c:['',bt,'','','']})})}else out.push({k:'s',t:'No day clock time.'});
   if(Jl.length){out.push({k:'th',c:['Date','Job','Start-Stop','','Hours']});Jl.forEach(t=>{out.push({k:'r',c:[bhD(t.in),bpLabel(t.job),bpTxt(bhT(t.in))+'-'+bpTxt(bhT(t.out)),'',hrs(t).toFixed(2)]});const k=t.job||'';(jobs[k]=jobs[k]||{h:0,by:{}});jobs[k].h+=hrs(t);jobs[k].by[w.name]=(jobs[k].by[w.name]||0)+hrs(t)})}
   out.push({k:'gap'})});
  const jk=Object.keys(jobs);if(jk.length){out.push({k:'h',t:'Totals by job'});out.push({k:'th',c:['Job','','Who','','Hours']});jk.sort((a,b)=>bpLabel(a).localeCompare(bpLabel(b))).forEach(k=>out.push({k:'r',c:[bpLabel(k),'',Object.entries(jobs[k].by).map(([n,h])=>n+' '+h.toFixed(2)).join(', '),'',jobs[k].h.toFixed(2)]}))}
@@ -1484,7 +1484,7 @@ function bhPrint(){const ios=bpIOS(),sa=bpStandalone();
  ${ios&&sa?`<button class="btn s" id="bp_print" onclick="bpPrint()">Try the print window anyway</button>`:''}
  <button class="btn s" onclick="modal()">Close</button></div><small id="bpmsg" style="display:block;margin-top:8px;color:var(--m)"></small></div>`)}
 function bhCSV(){const {E}=bhData();const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['Worker','Type','Date','Start','Stop','Hours (rounded 0.25)','Exact h:mm','Customer / job','Job #','Clock-ins']];
- mergeT(E).forEach(t=>{const j=isJobT(t)?bhJob(t.job):{num:'',cust:''};rows.push([W(t.worker)?.name||'',isJobT(t)?'Job':'Day',ymd(t.in),new Date(t.in).toLocaleTimeString(),t.out?new Date(t.out).toLocaleTimeString():'ON CLOCK',hrs(t).toFixed(2),hmx(hrsX(t)),j.num,j.cust,t.parts?t.parts.length:1])});
+ mergeT(E).forEach(t=>{const j=isJobT(t)?bhJob(t.job):{num:'',cust:''};rows.push([W(t.worker)?.name||'',isJobT(t)?'Job':'Day',ymd(t.in),new Date(t.in).toLocaleTimeString(),t.out?new Date(t.out).toLocaleTimeString():'ON CLOCK',hrs(t).toFixed(2),hmx(hrsX(t)),j.num,j.cust,t.parts?t.parts.length:1]);const br=brkCsvRow(t);if(br)rows.push([W(t.worker)?.name||'',...br,'Lunch / break','',1])});
  dl(`hours-${bh.from}-to-${bh.to}.csv`,rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 {const _r=render;render=function(){if(!isBilling())return _r();if(!['bhours','help'].includes(tab))tab='bhours';
  $('#nav').innerHTML='';$('#today').textContent=new Date().toDateString();$('#app').innerHTML=V[tab]();
@@ -2030,9 +2030,9 @@ window.cpTimePending=(function(){
   const KEY='cp-pending-time';
   function load(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
   function store(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
-  function recordOut(id,out){if(!id||!out)return;const a=load().filter(x=>!(x.op==='out'&&x.id===id));a.push({op:'out',id,out,at:new Date().toISOString()});store(a)}
-  function recordUpsert(t){if(!t||!t.id)return;const e={id:t.id,worker:t.worker,job:t.job||'',kind:t.kind,in:t.in,out:t.out||null};if(t.email)e.email=t.email;if(t.by)e.by=t.by;const a=load().filter(x=>!(x.op==='upsert'&&x.id===t.id));a.push({op:'upsert',id:t.id,entry:e,at:new Date().toISOString()});store(a)}
-  function apply(D){if(!D||!D.time)return false;let ch=false;for(const p of load()){if(p.op==='out'){const x=D.time.find(y=>y.id===p.id);if(x&&!x.out){x.out=p.out;ch=true}}else if(p.op==='upsert'&&p.entry){const x=D.time.find(y=>y.id===p.id);if(!x){D.time.push(Object.assign({},p.entry));ch=true}else if(!x.out&&p.entry.out){x.out=p.entry.out;ch=true}}}return ch}
+  function recordOut(id,out,extra){if(!id||!out)return;const a=load().filter(x=>!(x.op==='out'&&x.id===id));a.push(Object.assign({op:'out',id,out,at:new Date().toISOString()},extra?{x:extra}:{}));store(a)}
+  function recordUpsert(t){if(!t||!t.id)return;const e={id:t.id,worker:t.worker,job:t.job||'',kind:t.kind,in:t.in,out:t.out||null};if(t.email)e.email=t.email;if(t.by)e.by=t.by;if(t.back)e.back=t.back;if(t.brk)e.brk=t.brk;const a=load().filter(x=>!(x.op==='upsert'&&x.id===t.id));a.push({op:'upsert',id:t.id,entry:e,at:new Date().toISOString()});store(a)}
+  function apply(D){if(!D||!D.time)return false;let ch=false;for(const p of load()){if(p.op==='out'){const x=D.time.find(y=>y.id===p.id);if(x&&!x.out){x.out=p.out;if(p.x&&p.x.brk)x.brk=p.x.brk;ch=true}}else if(p.op==='upsert'&&p.entry){const x=D.time.find(y=>y.id===p.id);if(!x){D.time.push(Object.assign({},p.entry));ch=true}else if(!x.out&&p.entry.out){x.out=p.entry.out;ch=true}}}return ch}
   function ackIfServer(D,s){if(!s||!s.metadata||s.metadata.fromCache)return;const a=load();const keep=a.filter(p=>{const x=(D.time||[]).find(y=>y.id===p.id);if(p.op==='out')return !(x&&x.out);if(p.op==='upsert'){if(!x)return true;if(p.entry&&p.entry.out)return !x.out;return false}return true});if(keep.length!==a.length)store(keep)}
   addEventListener('online',()=>{if(load().length&&window.cloudSave)window.cloudSave()});
   return {KEY,load,store,recordOut,recordUpsert,apply,ackIfServer};
@@ -2327,6 +2327,224 @@ async function docShare(kind,id){const d=docRef(kind,id);if(!d)return;const blob
   const to=encodeURIComponent(c.email||''),sub=encodeURIComponent(title),body=encodeURIComponent('Please see '+title+' from Central Plumbing.\n\nThe PDF was saved on this device — attach it to this email.');
   location.href='mailto:'+to+'?subject='+sub+'&body='+body}
 </script>
+<style>
+/* LP-24 */
+.jfrow{display:flex;gap:8px;align-items:center;border:1px solid var(--l);border-radius:8px;padding:6px 8px;margin:6px 0;background:#fff;min-width:0}.jfi{font-size:22px;flex:0 0 auto}.jfn{flex:1 1 auto;min-width:0}.jfn b{display:block;overflow-wrap:anywhere}.jfn small{display:block;color:var(--m);font-size:12px;overflow-wrap:anywhere}.jfb{display:flex;gap:4px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.cmore{margin-top:8px}.cmore summary{cursor:pointer;color:var(--b);font-size:14px}.cdchk{display:flex!important;align-items:center;gap:8px;color:var(--t)!important;font-size:14px!important;margin:6px 0!important}.cdchk input{width:auto}
+td.cact{white-space:nowrap}
+.ordhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.invdel{margin:0;padding-left:20px;font-size:14px}.invdel li{margin:6px 0}.invdel li.warn{color:#b03a2e}
+.brkn{color:#7a5a00}.brkw{color:#b03a2e;font-weight:600}.on-lunch{color:#7a5a00;font-weight:700}tr.tslun th,tr.tslun td{color:#7a5a00;font-size:13px}
+/* LP-22 follow-up: read-only customer details for the crew */
+.cdg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:15px;margin:6px 0}.cdk{color:var(--m);font-size:13px;padding-top:2px}.cdv{min-width:0;overflow-wrap:anywhere}
+.cdhint{font-size:13px;color:var(--m);margin:10px 0 0}
+.cdrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--l);cursor:pointer;min-width:0}.cdrow:last-child{border-bottom:0}.cdn{flex:1;min-width:0}.cdn b{display:block;overflow-wrap:anywhere}.cdn small{display:block;color:var(--m);font-size:12.5px;overflow-wrap:anywhere}.cdic{flex:0 0 auto;white-space:nowrap}.cdgo{color:var(--m);font-size:20px;flex:0 0 auto}
+</style>
+<script>
+/* ===== LP-24 wish list =====
+   1) Files on jobs   2) Customer details   3) Office parts list   4) Invoice delete + trash   5) Lunch / break
+   Everything here is added after the older scripts so it can wrap them. */
+
+/* ---------- 1) Files on jobs ----------
+   A file is stored exactly like a photo (a "photos" record + base64 pieces), marked kind:'file'. That reuses the
+   existing access rules (office: all; tech: add on their jobs, delete their own; billing: none) and needs no new service.
+   One file is written in one all-or-nothing batch, so it caps at 2.5 MB. Bigger files need Firebase Storage. */
+const JF_MAX=2.5*1024*1024;
+let jfCache={};
+const jfSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function jfIcon(f){const n=String(f.name||'').toLowerCase(),m=String(f.mime||'');return /pdf/.test(m)||/\.pdf$/.test(n)?'📕':/\.(docx?|rtf|txt)$/.test(n)?'📝':/\.(xlsx?|csv)$/.test(n)?'📊':/\.pptx?$/.test(n)?'📽️':'📎'}
+function jfBox(j){if(isBilling()||!j||!j.id)return '';
+ return `<div class="noprint jfiles" style="margin-top:12px;border-top:1px solid var(--l);padding-top:10px"><h3 style="font-size:15px;margin:0 0 6px">📎 Files <small style="color:var(--m);font-weight:400">(permits, manuals, PDFs)</small></h3>
+ <label class="btn s phpick" style="margin:2px 0;color:var(--t)">+ Add a file<input type="file" id="jf_in" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.rtf,.ppt,.pptx,image/*" multiple onchange="addJobFiles('${j.id}',this.files);this.value=''"></label>
+ <div id="jfmsg" style="font-size:13px;color:var(--m);margin-top:4px">PDF, Word, Excel or text. Up to 2.5 MB each. Pictures go in Job photos.</div><div id="jfl"></div></div>`}
+{const _jx=jobExtras;jobExtras=function(j){const h=_jx(j);if(isBilling()||!j||!j.id)return h;setTimeout(()=>loadJobFiles(j.id),0);return h+jfBox(j)}}
+const jfRead=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=()=>rej(new Error('Could not read the file'));r.readAsDataURL(f)});
+async function addJobFiles(jid,files){const list=Array.from(files||[]),m=$ph('#jfmsg'),j=J(jid);if(!list.length||!j||!m)return;let n=0;const bad=[];
+ for(const f of list){
+  if(/^image\//.test(f.type)){try{m.textContent='Saving picture '+f.name+'…';await photoStore.add(j,'other',await compress(f));n++;bad.push(f.name+' was saved in Job photos')}catch(e){bad.push(f.name+': '+e.message)}continue}
+  if(f.size>JF_MAX){bad.push(f.name+' is '+jfSize(f.size)+' (limit '+jfSize(JF_MAX)+')');continue}
+  if(!f.size){bad.push(f.name+' is empty');continue}
+  try{m.textContent='Saving '+f.name+'…';const d=await jfRead(f);await photoStore.add(j,'file',d,{kind:'file',name:String(f.name||'file').slice(0,120),mime:f.type||'application/octet-stream',size:f.size});n++}catch(e){bad.push(f.name+': '+(e&&e.message||'failed'))}}
+ const mm=$ph('#jfmsg');if(mm)mm.textContent=(n?'✔ Saved '+n+'. ':'')+(bad.length?bad.join(' · '):'');loadJobFiles(jid);if(bad.some(b=>/Job photos/.test(b)))loadPhotos(jid)}
+async function loadJobFiles(jid){const el=$ph('#jfl');if(!el)return;if(!photoStore.files){el.innerHTML='';return}
+ try{const L=(await photoStore.files(jid)).sort((a,b)=>(a.at||'').localeCompare(b.at||''));const e2=$ph('#jfl');if(!e2)return;jfCache={};L.forEach(f=>jfCache[f.id]=f);
+  const canShare=!!(navigator.canShare&&typeof File=='function');
+  e2.innerHTML=L.length?L.map(f=>`<div class="jfrow" id="jf_${f.id}"><span class="jfi">${jfIcon(f)}</span><div class="jfn"><b>${esc(f.name||'File')}</b><small>${jfSize(f.size||0)} · ${esc(f.byName||f.by||'')} · ${f.at?fmtDT(f.at):''}</small></div><div class="jfb"><button class="btn sm" onclick="openJobFile('${f.id}')">Open</button>${canShare?`<button class="btn sm s" onclick="shareJobFile('${f.id}')" aria-label="Share or save ${esc(f.name||'file')}">Share</button>`:''}${isAdmin()||f.by==ME()?`<button class="btn sm d" onclick="delJobFile('${jid}','${f.id}')" aria-label="Delete ${esc(f.name||'file')}">✕</button>`:''}</div></div>`).join(''):'<small style="color:var(--m)">No files yet. Add a permit, manual or other PDF.</small>'
+ }catch(e){const e2=$ph('#jfl');if(e2)e2.innerHTML='<small class="amsg">Could not load files: '+esc(e.message)+'</small>'}}
+async function jfBlob(f){const d=await photoStore.get(f);const k=d?d.indexOf(','):-1;if(k<0)throw new Error('The file is empty or still saving. Try again in a moment.');
+ const bin=atob(d.slice(k+1)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ if(f.size&&u.length!==f.size)throw new Error('This file did not finish saving. Delete it and add it again.');
+ return new Blob([u],{type:f.mime||'application/octet-stream'})}
+async function openJobFile(fid){const f=jfCache[fid];if(!f)return;let w=null;try{w=window.open('','_blank')}catch(e){}
+ try{if(w&&w.document)w.document.title=f.name||'File';const url=URL.createObjectURL(await jfBlob(f));
+  if(w&&!w.closed)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=f.name||'file';document.body.appendChild(a);a.click();a.remove()}
+  setTimeout(()=>URL.revokeObjectURL(url),120000)}
+ catch(e){try{if(w)w.close()}catch(x){}alert(e.message||'Could not open the file')}}
+async function shareJobFile(fid){const f=jfCache[fid];if(!f)return;try{const b=await jfBlob(f),file=new File([b],f.name||'file',{type:f.mime||b.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:f.name});else openJobFile(fid)}catch(e){if(e&&e.name!='AbortError')alert(e.message||'Could not share the file')}}
+async function delJobFile(jid,fid){const f=jfCache[fid];if(!f)return;if(!confirm('Delete "'+(f.name||'this file')+'" from this job?'))return;try{await photoStore.del(f)}catch(e){return alert('Could not delete: '+e.message)}loadJobFiles(jid)}
+
+/* ---------- 2) Customer details ---------- */
+const cliBadges=c=>[c.email?'✉':'',c.gate?'🔑':'',(c.contact2||c.phone2)?'👤':'',c.notes?'📝':''].filter(Boolean).join(' ');
+V.clients=()=>`<div class="card"><h2>Clients</h2><div class="row" style="align-items:end"><div><label>Name</label><input id="cn"></div><div><label>Phone</label><input id="cp" type="tel"></div><div><label>Email</label><input id="ce" type="email" autocapitalize="off" autocomplete="off"></div><div><label>Address</label><input id="ca"></div><div style="flex:0"><button class="btn" onclick="addClient()">Add</button></div></div>
+ <details class="cmore"><summary>More details (gate code, second contact, notes)</summary><div class="row"><div><label>Gate / door / lockbox code</label><input id="cg"></div><div><label>Second contact name</label><input id="cc2"></div><div><label>Second contact phone</label><input id="cp2" type="tel"></div></div><label>Notes</label><textarea id="cnt" rows="2"></textarea></details></div>
+ <div class="card"><div class="tw"><table><tr><th>Name</th><th>Phone</th><th>Address</th><th>Jobs</th><th></th></tr>${D.clients.map(c=>`<tr><td><input value="${esc(c.name)}" onchange="C('${c.id}').name=this.value;save()">${tag(c)}</td><td><input value="${esc(fmtPhone(c.phone))}" onchange="C('${c.id}').phone=this.value;save()"></td><td><input value="${esc(c.address)}" onchange="C('${c.id}').address=this.value;save()"></td><td>${D.jobs.filter(j=>j.client==c.id).length}</td><td class="cact"><button class="btn sm s" onclick="cliEdit('${c.id}')" data-tip="Email, gate code, second contact and notes">Details ${cliBadges(c)}</button>${c.phone?`<a class="btn sm s" href="tel:${telD(c.phone)}">Call</a>`:''}<button class="btn sm d" onclick="if(confirm('Delete client?')){D.clients=D.clients.filter(x=>x.id!='${c.id}');save();render()}">✕</button></td></tr>`).join('')}</table></div></div>`;
+const cliPut=(c,k,v)=>{v=String(v||'').trim();if(v)c[k]=v;else delete c[k]};
+function addClient(){const n=$('#cn').value.trim();if(!n)return alert('Name required');const c={id:uid(),name:n,phone:$('#cp').value,address:$('#ca').value};
+ cliPut(c,'email',$('#ce').value);cliPut(c,'gate',$('#cg')&&$('#cg').value);cliPut(c,'contact2',$('#cc2')&&$('#cc2').value);cliPut(c,'phone2',$('#cp2')&&$('#cp2').value);cliPut(c,'notes',$('#cnt')&&$('#cnt').value);
+ D.clients.push(c);save();render()}
+function cliEdit(id){const c=C(id);if(!c||!isAdmin())return;
+ modal(`<h2>${esc(c.name||'Customer')}</h2><div class="row"><div><label>Name</label><input id="cd_n" value="${esc(c.name||'')}"></div><div><label>Phone</label><input id="cd_p" type="tel" value="${esc(fmtPhone(c.phone))}"></div></div>
+ <div class="row"><div><label>Email</label><input id="cd_e" type="email" autocapitalize="off" autocomplete="off" value="${esc(c.email||'')}"></div><div><label>Address</label><input id="cd_a" value="${esc(c.address||'')}"></div></div>
+ <div class="row"><div><label>Second contact name</label><input id="cd_c2" placeholder="Spouse, tenant, property manager" value="${esc(c.contact2||'')}"></div><div><label>Second contact phone</label><input id="cd_p2" type="tel" value="${esc(fmtPhone(c.phone2))}"></div></div>
+ <label>Gate / door / lockbox code</label><input id="cd_g" value="${esc(c.gate||'')}">
+ <label>Notes</label><textarea id="cd_nt" rows="4" placeholder="Dogs in the yard, call before coming, parking, how they like to be billed…">${esc(c.notes||'')}</textarea>
+ <small style="color:var(--m);display:block;margin-top:4px">The crew can see these details (read-only). If they need to add something, they can leave it in the Customer notes on the job.</small>
+ <div style="margin-top:14px"><button class="btn" onclick="cliSave('${id}')">Save</button><button class="btn s" onclick="modal()">Cancel</button></div>`)}
+function cliSave(id){const c=C(id);if(!c)return;const n=$('#cd_n').value.trim();if(!n)return alert('Name required');c.name=n;c.phone=$('#cd_p').value;c.address=$('#cd_a').value;
+ cliPut(c,'email',$('#cd_e').value);cliPut(c,'contact2',$('#cd_c2').value);cliPut(c,'phone2',$('#cd_p2').value);cliPut(c,'gate',$('#cd_g').value);cliPut(c,'notes',$('#cd_nt').value);
+ save();modal();render()}
+
+/* ---------- 3) Office parts list (same builder the techs use) ---------- */
+function plBuilder(){const d=plLoad(),jl=plJobs(),jid=plPick(),names=fcNames();
+ return `<h3 style="margin-top:0">📝 Parts list</h3><p style="font-size:13px;color:var(--m);margin:0 0 8px">Pick the job, build the list, then add it all to the To order list in one step. No prices.</p>
+ <label style="font-size:12px;color:var(--m)">Job</label><select id="pl_j" style="width:100%;min-width:0;box-sizing:border-box" onchange="plJob(this.value)"><option value="">Pick a job…</option>${jl.map(j=>`<option value="${esc(j.id)}"${j.id==jid?' selected':''}>${esc(jName(j))}</option>`).join('')}</select>
+ <div class="pladd" style="margin-top:8px"><input id="pl_t" list="pl_names" maxlength="200" placeholder="Part name (pick or type your own)" onkeydown="if(event.key=='Enter'){event.preventDefault();plAdd()}"><datalist id="pl_names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><input id="pl_q" type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="Quantity"><button class="btn sm" onclick="plAdd()">Add</button></div>
+ <div id="pl_list" style="margin-top:8px">${d.items.length?d.items.map((it,i)=>`<div class="plrow"><span>${esc(it.t)}</span><input type="number" inputmode="numeric" min="1" step="1" value="${esc(it.q)}" aria-label="Quantity of ${esc(it.t)}" onchange="plQty(${i},this.value)"><button class="btn sm d" onclick="plDel(${i})" aria-label="Remove">✕</button></div>`).join(''):'<p style="font-size:13px;color:var(--m);margin:4px 0">Nothing on your list yet.</p>'}</div>
+ ${d.items.length?`<div class="ordact" style="margin-top:8px"><button class="btn" onclick="plSend()">Add all ${d.items.length} to the order list</button><button class="btn s" onclick="plClear()">Clear list</button></div>`:''}`}
+V.plist=()=>{if(!isTech())return '';const mine=(D.orders||[]).filter(o=>o.by==ME()&&J(o.jobId)).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,12);
+ return `<div class="card">${plBuilder()}</div>${mine.length?`<div class="card"><h3 style="margin-top:0">My order items</h3>${mine.map(o=>`<div style="font-size:12px;color:var(--m);margin-top:6px">${esc(jName(J(o.jobId)))}</div>${ordRow(o)}`).join('')}</div>`:''}`};
+function plRedraw(){const m=$('#pl_modal');if(m){m.innerHTML=plBuilder();setTimeout(()=>{const e=$('#pl_t');if(e)e.focus()},0)}else render()}
+function plOpen(){if(!isAdmin())return;PL.d=null;plLoad();modal('<div id="pl_modal">'+plBuilder()+'<div class="ordact" style="margin-top:10px"><button class="btn s" onclick="modal()">Close</button></div></div>')}
+function plAdd(){const d=plLoad(),t=($('#pl_t').value||'').trim().slice(0,200),q=Math.round(+$('#pl_q').value)||1;
+ if(!t){cpNote('Type or pick a part name.');return}
+ const jj=$('#pl_j');if(jj)d.job=jj.value;
+ const ex=d.items.find(x=>x.t.toLowerCase()==t.toLowerCase());if(ex)ex.q=Math.min(9999,ex.q+Math.max(1,q));else d.items.push({t,q:Math.min(9999,Math.max(1,q))});
+ plSave();plRedraw();setTimeout(()=>{const e=$('#pl_t');if(e)e.focus()},0)}
+function plQty(i,v){const d=plLoad(),n=Math.round(+v);if(d.items[i]){d.items[i].q=n>=1?Math.min(n,9999):1;plSave();plRedraw()}}
+function plDel(i){const d=plLoad();d.items.splice(i,1);plSave();plRedraw()}
+function plClear(){const d=plLoad();d.items=[];plSave();plRedraw()}
+function plSend(){if(!(isTech()||isAdmin())||window._plBusy)return;const d=plLoad(),jid=($('#pl_j')||{}).value||plPick(),j=J(jid);
+ if(!d.items.length)return;if(!j){cpNote('Pick the job this list is for.');return}
+ const te=(j.techEmails||[]).slice();if(isTech()&&!te.includes(ME())){cpNote('You are not on that job.');return}
+ window._plBusy=1;setTimeout(()=>window._plBusy=0,1500);
+ const at=new Date().toISOString(),n=d.items.length;
+ d.items.forEach(it=>(D.orders=D.orders||[]).push({id:uid()+uid(),jobId:jid,text:it.t,qty:it.q,note:'',by:ME(),byName:ordWho(),at,status:'open',techEmails:te}));
+ d.items=[];d.job=jid;plSave();save();if($('#pl_modal'))modalClear();render();cpNote('Added '+n+' item'+(n>1?'s':'')+' to the order list ✔')}
+{const _vo=V.orders;V.orders=()=>{const h=_vo();if(!h)return h;return h.replace('<h2 style="margin:0">🛒 Need to order</h2>','<div class="ordhd"><h2 style="margin:0">🛒 Need to order</h2><button class="btn" onclick="plOpen()">📝 Add a parts list</button></div>')}}
+
+/* ---------- 4) Invoice delete (with a clear confirm) + 30-day trash ---------- */
+const INV_TRASH_DAYS=30;let invTrashOn=0;
+const invTrashLeft=r=>Math.max(0,Math.ceil((new Date(r.delAt).getTime()+INV_TRASH_DAYS*864e5-Date.now())/864e5));
+function invDelAsk(id){const i=IV(id);if(!i||!isAdmin())return;const t=invT(i),j=J(i.job),c=C(i.client),was=j&&j.invoice==id&&['Invoiced','Paid'].includes(j.status)?j.status:'',pay=(i.payments||[]).reduce((s,p)=>s+(+p.amount||0),0);
+ modal(`<h2 style="margin-top:0">Delete invoice ${esc(i.num)}?</h2><div class="card" style="margin:0 0 10px"><div><b>${esc(noSample(c?c.name:''))||'No customer'}</b></div>${j?`<div style="font-size:14px">Job: ${esc(jName(j))}</div>`:''}<div style="font-size:14px;color:var(--m)">${money(t.total)} · ${esc(invStatus(i))}</div></div>
+ <ul class="invdel">${was?`<li>The job goes back from <b>${esc(was)}</b> to <b>Completed</b>.</li>`:''}${pay>0?`<li class="warn"><b>${money(pay)}</b> of recorded payments goes with it and comes off your totals.</li>`:''}<li>It is moved to <b>Sales → Invoices → Trash</b>. You can bring it back for ${INV_TRASH_DAYS} days. After that it is gone for good.</li></ul>
+ <div style="margin-top:12px"><button class="btn d" onclick="invDelDo('${id}')">Yes, delete ${esc(i.num)}</button><button class="btn s" onclick="modal()">Keep it</button></div>`)}
+function invDelDo(id){const i=IV(id);if(!i||!isAdmin())return;const j=J(i.job),rec=JSON.parse(JSON.stringify(i));rec.delAt=new Date().toISOString();rec.delBy=ME();rec.delByName=ordWho();if(j&&j.invoice==id)rec.jobWas={job:j.id,status:j.status};
+ (D.invTrash=D.invTrash||[]).push(rec);D.invoices=D.invoices.filter(x=>x.id!=id);D.jobs.forEach(x=>{if(x.invoice==id){delete x.invoice;if(x.status=='Invoiced'||x.status=='Paid')x.status='Completed'}});
+ save();modalClear();view=null;render();cpNote('Deleted '+i.num+'. You can restore it from Trash for '+INV_TRASH_DAYS+' days.')}
+delInvoice=function(id){invDelAsk(id)};
+function invRestore(id){if(!isAdmin())return;const r=(D.invTrash||[]).find(x=>x.id==id);if(!r)return;if(D.invoices.some(x=>x.id==id)){D.invTrash=D.invTrash.filter(x=>x.id!=id);save();render();return}
+ const inv=JSON.parse(JSON.stringify(r)),was=inv.jobWas;['delAt','delBy','delByName','jobWas'].forEach(k=>delete inv[k]);D.invoices.push(inv);D.invTrash=D.invTrash.filter(x=>x.id!=id);let note='';
+ if(was){const j=J(was.job);if(j&&!j.invoice){j.invoice=id;if(j.status=='Completed'&&['Invoiced','Paid'].includes(was.status))j.status=was.status}else if(j&&j.invoice&&j.invoice!=id)note=' The job already has a newer invoice, so it was not linked back.'}
+ save();invTrashOn=0;view=inv.id;render();cpNote('Restored '+inv.num+'.'+note)}
+function invPurge(id){if(!isOwner())return;const r=(D.invTrash||[]).find(x=>x.id==id);if(!r)return;if(!confirm('Delete '+r.num+' forever? It cannot be restored after this.'))return;D.invTrash=D.invTrash.filter(x=>x.id!=id);save();render()}
+function invTrashView(){const L=(D.invTrash||[]).slice().sort((a,b)=>String(b.delAt).localeCompare(String(a.delAt)));
+ return `<div class="card"><button class="btn s" onclick="invTrashOn=0;render()">← Invoices</button><h2 style="margin:8px 0 2px">🗑 Invoice trash</h2><div style="color:var(--m);font-size:14px">Deleted invoices stay here for ${INV_TRASH_DAYS} days so you can bring them back.</div></div>
+ <div class="card"><div class="tw"><table class="invtrash"><tr><th>Invoice</th><th>Client</th><th class="right">Total</th><th>Deleted</th><th></th></tr>${L.map(r=>{const t=invT(r);return `<tr><td>${esc(r.num)}<br><small style="color:var(--m)">${esc(r.status||'')}</small></td><td>${cname(r.client)}</td><td class="right">${money(t.total)}</td><td>${r.delAt?fmtDT(r.delAt):''}<br><small style="color:var(--m)">by ${esc(r.delByName||r.delBy||'')} · ${invTrashLeft(r)} day${invTrashLeft(r)==1?'':'s'} left</small></td><td class="cact"><button class="btn sm g" onclick="invRestore('${r.id}')">Restore</button>${isOwner()?`<button class="btn sm d" onclick="invPurge('${r.id}')" aria-label="Delete ${esc(r.num)} forever">Delete forever</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=5>Trash is empty.</td></tr>'}</table></div></div>`}
+{const _vi=V.invoices;V.invoices=()=>{if(!isAdmin())return _vi();if(view&&IV(view))return _vi();if(invTrashOn)return invTrashView();let h=_vi();const n=(D.invTrash||[]).length;
+ h=h.replace('+ New invoice</button>','+ New invoice</button><button class="btn s" onclick="invTrashOn=1;render()">🗑 Trash'+(n?' ('+n+')':'')+'</button>');
+ return h.replace(/(<button class="btn sm s" onclick="viewInvoice\('([^']+)'\)">View<\/button>)/g,(m,b,id)=>b+`<button class="btn sm d" onclick="invDelAsk('${id}')" aria-label="Delete invoice">Delete</button>`)}}
+{const _id=invoiceDoc;invoiceDoc=function(i){let h=_id(i);if(!isAdmin())return h;return h.replace(/(<button class="btn s" onclick="editInvoice\('([^']+)'\)">Edit<\/button>)/,(m,b,id)=>b+`<button class="btn d" onclick="invDelAsk('${id}')">Delete</button>`)}}
+/* the owner's app empties trash items older than 30 days */
+{const _r=render;render=function(){const r=_r();try{if(isOwner()&&(D.invTrash||[]).length&&!window.__boot){const keep=D.invTrash.filter(x=>x.delAt&&Date.now()-new Date(x.delAt).getTime()<INV_TRASH_DAYS*864e5);if(keep.length!==D.invTrash.length&&!document.body.classList.contains('cpwait')){D.invTrash=keep;save()}}}catch(e){console.warn(e)}return r}}
+
+/* ---------- 5) Lunch / break ----------
+   Lunch ends the open day entry (and job entry) and marks them brk (the job to resume, or "-" for none). "Back from lunch"
+   starts a new day entry (back:1) and, if there was one, a new job entry on the same job. The gap in between is the break:
+   it is never in Day (paid) hours and never in job (billable) hours, because nothing is on the clock. */
+const BRK_LONG=90; // minutes
+const brkMin=ms=>Math.max(0,Math.round(ms/60000));
+function brkNext(t){if(!t||!t.out)return null;return D.time.filter(x=>x.id!=t.id&&x.worker==t.worker&&isDayT(x)&&x.in&&x.in>=t.out).sort((a,b)=>a.in.localeCompare(b.in))[0]||null}
+/* {mins, open, stale} for a day entry that ended for lunch */
+function brkInfo(t){if(!t||!t.brk||!t.out||!isDayT(t))return null;const nx=brkNext(t),same=nx&&ymd(nx.in)==ymd(t.out);
+ if(nx&&same)return {mins:brkMin(new Date(nx.in)-new Date(t.out)),back:nx.in};
+ const live=ymd(t.out)==tod();return {mins:brkMin(Date.now()-new Date(t.out)),open:live,stale:!live}}
+const brkT=iso=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const brkDur=m=>m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':m+' min';
+function brkNote(t){const b=brkInfo(t);if(!b)return '';
+ if(b.stale)return `<br><small class="brkw">⚠ Went to lunch at ${brkT(t.out)} and never tapped Back. Day ended here.</small>`;
+ if(b.open)return `<br><small class="${b.mins>BRK_LONG?'brkw':'brkn'}">☕ On lunch since ${brkT(t.out)} (${brkDur(b.mins)})</small>`;
+ return `<br><small class="brkn">☕ Lunch ${brkT(t.out)}–${brkT(b.back)} · ${brkDur(b.mins)} · unpaid</small>`}
+function brkTxt(t){const b=brkInfo(t);if(!b)return '';if(b.stale)return 'Lunch at '+brkT(t.out)+' - never tapped Back (day ended)';if(b.open)return 'On lunch since '+brkT(t.out);return 'Lunch '+brkT(t.out)+'-'+brkT(b.back)+' ('+b.mins+' min, unpaid)'}
+function lunchOpen(w){const L=(D.time||[]).filter(t=>t.worker==w&&isDayT(t)&&t.out&&t.brk).sort((a,b)=>b.out.localeCompare(a.out))[0];if(!L)return null;
+ if(D.time.some(x=>x.id!=L.id&&x.worker==w&&isDayT(x)&&x.in&&x.in>=L.out))return null;if(ymd(L.out)!=tod())return null;return {t:L,job:L.brk=='-'?'':L.brk,since:L.out}}
+function lunchStart(w){if(!canClock(w))return;const d=dayOpen(w);if(!d)return;const now=new Date().toISOString(),r=jobOpen(w),jid=r?r.job:'';
+ if(r){r.out=now;r.brk=jid||'-';tBy(r)}d.out=now;d.brk=jid||'-';tBy(d);save();
+ if(window.cpTimePending){if(r)cpTimePending.recordOut(r.id,r.out,{brk:r.brk});cpTimePending.recordOut(d.id,d.out,{brk:d.brk})}
+ render();cpNote((w==myWorkerId()?'You are':wWho(w)+' is')+' on lunch. Hours are paused'+(jid&&J(jid)?' (the job clock on '+jName(J(jid))+' stopped too)':'')+'. Tap Back from lunch when you start again.')}
+function lunchBack(w){if(!canClock(w))return;const lo=lunchOpen(w);if(!lo||dayOpen(w))return;const jid=lo.job,j=jid&&J(jid),ok=j&&!['Paid','Invoiced','Completed','Cancelled'].includes(j.status);
+ const d=tNew(w,'day');d.back=1;let r=null;if(ok){r=tNew(w,'job',jid);r.back=1}save();
+ if(window.cpTimePending){cpTimePending.recordUpsert(d);if(r)cpTimePending.recordUpsert(r)}
+ render();cpNote((w==myWorkerId()?'Welcome back. ':wWho(w)+' is back. ')+'Day clock started'+(r?' and the job clock is running again on '+jName(j)+'.':jid&&j?'. The job is '+j.status+', so its clock was not restarted.':'.'))}
+function lunchDone(w){if(!canClock(w))return;const lo=lunchOpen(w);if(!lo)return;if(!confirm('End the day now? Your day will end at '+brkT(lo.since)+', when lunch started.'))return;
+ const t=lo.t;delete t.brk;D.time.forEach(x=>{if(x.worker==w&&x.out==lo.since&&x.brk)delete x.brk});save();
+ render();cpNote('Done for the day. Your day ended at '+brkT(lo.since)+'.')}
+dayClockRow=function(w){const d=dayOpen(w),r=jobOpen(w),lo=!d&&lunchOpen(w),{todays,others}=clockJobLists(w),lj=lo&&lo.job&&J(lo.job),lm=lo?brkMin(Date.now()-new Date(lo.since)):0;
+ return `<div class="dcr" style="--wc:${wCol(w)}"><div class="dcl">${wChip(w)}<div class="dcs">${d?`<span class="on-clock">Day: <span class="jtimer" data-since="${d.in}">${hms(hrsX(d))}</span></span> since ${new Date(d.in).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:lo?`<span class="on-lunch">☕ On lunch <span class="jtimer" data-since="${lo.since}">${hms(hrsX({in:lo.since,out:null}))}</span></span> since ${brkT(lo.since)}<br><small style="color:var(--m)">Hours are paused</small>${lm>BRK_LONG?`<br><small class="brkw">⚠ Over ${BRK_LONG} min. ${w==myWorkerId()?'Tap Back from lunch when you are working again.':'Did they forget to tap Back?'}</small>`:''}`:'<span style="color:var(--m)">Not clocked in for the day</span>'}${r?`<br>On job <b>${wEsc(J(r.job)?jName(J(r.job)):'?')}</b> <span class="jtimer" data-since="${r.in}">${hms(hrsX(r))}</span>`:d?'<br><small style="color:var(--m)">Not on a job</small>':lj?`<br><small style="color:var(--m)">Resumes on <b>${wEsc(jName(lj))}</b></small>`:''}</div></div>
+ <div class="dcb">${d?`${r?`<button class="btn sm d" onclick="jobStop('${w}')">■ Stop job</button>`:''}<button class="btn s" data-tip="Pause your hours for lunch or a break. Lunch is not paid or billed. Tap Back from lunch when you start again." onclick="lunchStart('${w}')">☕ Lunch / break</button><button class="btn d" data-tip="End your day. Any running job clock stops too." onclick="dayOutW('${w}')">Clock out for the day</button>`:lo?`<button class="btn g" data-tip="Start your day clock again${lj?' and the job clock on '+wEsc(jName(lj)):''}." onclick="lunchBack('${w}')">▶ Back from lunch</button><button class="btn s sm" data-tip="You are not coming back today. Your day ends when lunch started." onclick="lunchDone('${w}')">Done for the day</button>`:`<button class="btn g" data-tip="Start your work day. This is your paid time." onclick="dayIn('${w}')">Clock in for the day</button>`}
+ ${todays.length||others.length?`<div class="dcjp"><select id="dcj_${w}" class="dcj" data-tip="Pick a job to start its job clock"><option value="">Start a job…</option>${todays.length?`<optgroup label="Today's jobs">${todays.map(clockJobOpt).join('')}</optgroup>`:''}${others.length?`<optgroup label="Other jobs">${others.map(clockJobOpt).join('')}</optgroup>`:''}</select><button class="btn sm s" data-tip="Start the job clock on the picked job" onclick="const v=$('#dcj_${w}').value;if(v)jobStart('${w}',v)">▶ Start</button></div>`:''}</div></div>`};
+Object.assign(TIPS,{'☕ Lunch / break':'Pause your hours for lunch or a break. Not paid, not billed.','▶ Back from lunch':'Start your day clock again, and the same job if you were on one.','Done for the day':'You are not coming back from lunch. Your day ends when lunch started.'});
+
+/* ---------- help guide ---------- */
+{const lunchOff=['Tap ☕ Lunch / break on your clock when you stop for lunch. Your day clock (and any job clock) stops, so lunch is not paid or billed.','When you start again, tap ▶ Back from lunch. The day clock starts again, and the same job if you were on one.','If you are going home after lunch, tap Done for the day instead. Your day ends when lunch started.','Timesheets show each lunch as a line, like "Lunch 12:00 PM–12:35 PM · 35 min · unpaid". If someone forgets to tap Back, it shows a warning.'];
+ const fo=['Open a job and look for 📎 Files under the photos.','Tap + Add a file and pick a PDF, Word, Excel or text file (up to 2.5 MB each). Permits and manuals work well.','Tap Open to read a file, or Share to send or save it. Pictures belong in Job photos.'];
+ const trash=['Open an invoice and tap Delete, or tap Delete next to it in the list. The screen names the invoice and job and tells you what will change.','Deleting an invoice puts the job back to Completed. It does not touch the customer.','Deleted invoices stay in Sales, then Invoices, then 🗑 Trash for 30 days. Tap Restore to bring one back with its payments.'];
+ const parts=['Tap Jobs, then To order, then 📝 Add a parts list.','Pick the job, then add each part by picking from the catalog or typing your own, with a quantity. No prices.','Tap Add all to put the whole list on the To order list in one step.'];
+ if(typeof G_OWNER!='undefined'){G_OWNER.push(['Files on a job',fo],['Lunch and breaks',lunchOff],['Deleting invoices and the trash',trash],['Parts list (office)',parts],['Customer details',['Tap Sales, then Clients. Tap Details on a customer to add an email, a second contact, a gate or lockbox code and notes.','Everyone on the crew can see these details, but only owners and managers can change them. If the crew needs to add something, they leave it in the Customer notes on the job.','The email is used when you tap Email / Share on an invoice or quote.']])}
+ if(typeof G_MANAGER!='undefined'){G_MANAGER.push(['Files on a job',fo],['Lunch and breaks',lunchOff],['Deleting invoices and the trash',trash],['Parts list (office)',parts],['Customer details',['Tap Sales, then Clients. Tap Details on a customer to add an email, a second contact, a gate or lockbox code and notes.','Everyone on the crew can see these details, but only owners and managers can change them.']])}
+ if(typeof G_TECH!='undefined'){G_TECH.push(['Files on a job',['Open a job and look for 📎 Files under the photos.','Tap Open to read a permit, manual or other file the office added. Tap Share to send or save it.','You can add a PDF, Word or Excel file too (up to 2.5 MB). You can delete files you added.']],['Lunch and breaks',lunchOff],['Customer details',['Open a job and tap 👤 Customer details to see the customer’s email, second contact, gate or lockbox code and notes.','Or tap Jobs, then Customers, to see every customer.','These are view only. If you need to add something, leave it in the Customer notes on the job.']])}
+ if(typeof G_BILL!='undefined'){G_BILL.push(['Lunch breaks',['When someone takes lunch, their day clock stops and starts again after. Under Day clock you will see two rows and a line like "Lunch 12:00 PM–12:35 PM · 35 min · unpaid".','Lunch is not in the paid hours and is not billed to a job.','A warning means the person never tapped Back from lunch. The day ended when lunch started. The office can fix it.']])}}
+
+/* ---------- 2b) Customer details: the crew can SEE them (read-only) ----------
+   Techs read companies/main/clientDetails: a copy of the customer list written by the owner and manager apps with an
+   explicit list of fields (name, phone, address, email, second contact, gate code, notes). No costs, prices or pay.
+   Techs never write it. If the crew needs to add something they use the job's existing Customer notes. */
+const CD_KEYS=['id','name','phone','address','email','contact2','phone2','gate','notes'];
+window.cdOne=c=>{const o={};CD_KEYS.forEach(k=>{const v=c&&c[k];if(v!=null&&String(v).trim()!=='')o[k]=String(v).slice(0,k==='notes'?4000:300)});if(!o.id&&c&&c.id)o.id=String(c.id);return o};
+const cdList=()=>{const m=new Map();const add=c=>{if(c&&c.id&&!m.has(c.id))m.set(c.id,cdOne(c))};if(isAdmin())(D.clients||[]).forEach(add);else (window.cpClientDetails||[]).forEach(add); /* the crew only ever reads the whitelisted copy */return [...m.values()].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')))};
+const cdGet=id=>cdList().find(c=>c.id===id)||null;
+const cdTel=v=>typeof telD=='function'?telD(v):String(v||'').replace(/[^\d+]/g,'');
+function cdRows(c){const r=[];
+ if(c.phone)r.push(['Phone',`<a href="tel:${cdTel(c.phone)}">${esc(fmtPhone(c.phone))}</a>`]);
+ if(c.email)r.push(['Email',`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`]);
+ if(c.address)r.push(['Address',esc(c.address)]);
+ if(c.contact2||c.phone2)r.push(['Second contact',`${esc(c.contact2||'')}${c.contact2&&c.phone2?' · ':''}${c.phone2?`<a href="tel:${cdTel(c.phone2)}">${esc(fmtPhone(c.phone2))}</a>`:''}`]);
+ if(c.gate)r.push(['Gate / lockbox',`<b>${esc(c.gate)}</b>`]);
+ if(c.notes)r.push(['Notes',`<span style="white-space:pre-wrap">${esc(c.notes)}</span>`]);
+ return r.length?`<div class="cdg">${r.map(([k,v])=>`<div class="cdk">${k}</div><div class="cdv">${v}</div>`).join('')}</div>`:'<p style="color:var(--m);font-size:14px">No other details on file yet.</p>'}
+function cliView(id,fromJob){const c=cdGet(id);if(!c)return;const hint=fromJob?'Need to add something? Close this and leave it in the <b>Customer notes</b> on the job.':'Need to add something? Open the job and leave it in the <b>Customer notes</b>.';
+ modal(`<h2 style="margin-top:0">${esc(noSample(c.name)||'Customer')} <small style="font-weight:400;color:var(--m);font-size:13px">· view only</small></h2>${cdRows(c)}<p class="cdhint">${hint} The office keeps this list up to date.</p><div style="margin-top:12px"><button class="btn s" onclick="modal()">Close</button></div>`)}
+let cdQ='';
+V.cdir=()=>{if(!isTech())return '';const all=cdList(),q=cdQ.trim().toLowerCase(),L=q?all.filter(c=>[c.name,c.phone,c.email,c.address,c.contact2].some(v=>String(v||'').toLowerCase().includes(q))):all;
+ return `<div class="card"><h2 style="margin:0 0 2px">👥 Customers</h2><div style="color:var(--m);font-size:14px">View only. Tap a customer to see their details. Need to add something? Open the job and leave it in the Customer notes.</div>
+ <input type="search" id="cdq" placeholder="Search customers" value="${esc(cdQ)}" oninput="cdQ=this.value;const a=this.selectionStart;render();const e=$('#cdq');if(e){e.focus();try{e.setSelectionRange(a,a)}catch(x){}}" style="margin-top:8px"></div>
+ <div class="card">${L.map(c=>`<div class="cdrow" onclick="cliView('${c.id}')" role="button" tabindex="0"><div class="cdn"><b>${esc(noSample(c.name)||'—')}</b><small>${[c.phone?fmtPhone(c.phone):'',c.address||''].filter(Boolean).map(esc).join(' · ')}</small></div><span class="cdic">${cliBadges(c)}</span><span class="cdgo">›</span></div>`).join('')||`<p style="color:var(--m);font-size:14px">${all.length?'No customers match.':'No customers yet.'}</p>`}</div>`};
+{const _s=GROUPS.jobs.subs;GROUPS.jobs.subs=function(){const a=_s.apply(this,arguments).slice();if(isTech())a.push(['cdir','Customers']);return a}}
+/* tech job card: customer details, read-only */
+{const _tj=techJob;techJob=function(id){_tj(id);const j=J(id);if(!j)return;const box=document.querySelector('#modal > .modal:not(.md-under)');if(!box)return;const card=box.querySelector('.card');if(!card||card.querySelector('.cdbtn'))return;
+ const c=cdGet(j.client)||{};const has=c.email||c.contact2||c.phone2||c.gate||c.notes;
+ card.insertAdjacentHTML('beforeend',`<div style="margin-top:8px" class="cdbtn"><button class="btn s sm" onclick="cliView('${esc(j.client||'')}','${j.id}')">👤 Customer details${has?'':' (none added)'}</button></div>`)}}
+TECH_TABS.push('cdir');
+
+/* helpers used by the timesheet screens */
+function brkCsvRow(t){const b=brkInfo(t);if(!b)return null;const d=ymd(t.out);return ['Break (unpaid)',d,new Date(t.out).toLocaleTimeString(),b.back?new Date(b.back).toLocaleTimeString():(b.stale?'DID NOT TAP BACK':'ON LUNCH'),'0.00',hmx(b.mins/60)]}
+function brkRow(L,days){const per=days.map(d=>L.filter(t=>t.brk&&t.out&&ymd(t.out)==ymd(d)).map(t=>({t,b:brkInfo(t)})).filter(x=>x.b));if(!per.some(a=>a.length))return '';
+ const cell=a=>a.length?a.map(x=>x.b.stale?'<span class="brkw">⚠ no return</span>':x.b.open?'on lunch':x.b.mins+' min').join(', '):'';
+ const tot=per.flat().filter(x=>!x.b.stale&&!x.b.open).reduce((s,x)=>s+x.b.mins,0);
+ return `<tr class="tslun"><th data-tip="Unpaid lunch / break time between clock-outs. It is not in Day (paid) or in billable hours.">☕ Lunch (unpaid)</th>${days.map((d,i)=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${cell(per[i])}</td>`).join('')}<td data-d="Total">${tot?brkDur(tot):''}</td></tr>`}
+
+</script>
 <script type="module">
 /* ================================================================
    FIREBASE CONFIG — paste your config from Firebase Console here
@@ -2343,7 +2561,7 @@ const firebaseConfig = {
 /* ================================================================ */
 const COMPANY='main';
 // D key -> Firestore collection. priv = fields moved to an owner-only "<collection>_private" doc
-const SPEC={clients:{c:'clients'},workers:{c:'workers',priv:['rate','cost']},jobs:{c:'jobs',priv:['actual']},quotes:{c:'quotes',itemCost:true},time:{c:'timeEntries'},parts:{c:'parts',priv:['cost','lastCost','markup','kearney','kearneyCost','mk']},templates:{c:'templates',itemCost:true},invoices:{c:'invoices',itemCost:true},recurring:{c:'recurring'},checklistTemplates:{c:'checklistTemplates'},users:{c:'users'},notes:{c:'notes'},leads:{c:'leads'},messages:{c:'messages'},priceImports:{c:'priceImports'},orders:{c:'orderItems'},used:{c:'partsUsed'},pto:{c:'ptoRequests'},holidays:{c:'holidays'}};
+const SPEC={clients:{c:'clients'},workers:{c:'workers',priv:['rate','cost']},jobs:{c:'jobs',priv:['actual']},quotes:{c:'quotes',itemCost:true},time:{c:'timeEntries'},parts:{c:'parts',priv:['cost','lastCost','markup','kearney','kearneyCost','mk']},templates:{c:'templates',itemCost:true},invoices:{c:'invoices',itemCost:true},recurring:{c:'recurring'},checklistTemplates:{c:'checklistTemplates'},users:{c:'users'},notes:{c:'notes'},leads:{c:'leads'},messages:{c:'messages'},priceImports:{c:'priceImports'},orders:{c:'orderItems'},used:{c:'partsUsed'},pto:{c:'ptoRequests'},holidays:{c:'holidays'},invTrash:{c:'invoiceTrash',itemCost:true}};
 // what techs may write: collection -> owner field that must equal their email, and whether they may delete
 const TECHW={time:{f:'email',del:false},notes:{f:'by',del:false},leads:{f:'by',del:false},orders:{f:'by',del:true},used:{f:'by',del:true},pto:{f:'by',del:true}};
 const SCHEMA=3; // v3: split part/quote/invoice/template costs into *_private so managers never read them
@@ -2354,7 +2572,7 @@ function scrubFinancial(D,role){if(!D||role==='owner')return D;
   (D.workers||[]).forEach(w=>{delete w.rate;delete w.cost});
   (D.jobs||[]).forEach(j=>{delete j.actual});
   (D.parts||[]).forEach(p=>{['cost','lastCost','markup','kearney','kearneyCost','mk'].forEach(f=>delete p[f])});
-  [...(D.quotes||[]),...(D.invoices||[]),...(D.templates||[])].forEach(q=>(q.items||[]).forEach(i=>delete i.cost));
+  [...(D.quotes||[]),...(D.invoices||[]),...(D.invTrash||[]),...(D.templates||[])].forEach(q=>(q.items||[]).forEach(i=>delete i.cost));
   if(D.settings)delete D.settings.laborCost;
   if(role==='manager')D.priceImports=[];
   return D}
@@ -2422,6 +2640,7 @@ async function start(){
         for(const id in pb)if(!(id in cb))ops.push(['del',F.doc(co,'billingJobs',id)]);next.bj=cb}
       {const nm=[...new Set((D.parts||[]).map(p=>String(p.name||'').trim()).filter(Boolean))].sort();const sn=JSON.stringify(nm);if(full||sn!==last.pn)ops.push(['set',F.doc(co,'partNames','list'),{names:nm,at:new Date().toISOString()}]);next.pn=sn}
       const m=stable(meta(D));if(full||m!==last.meta){ops.push(['set',metaRef,clean(meta(D))]);ops.push(['set',pubRef,clean(pubPayload(D))])}next.meta=m;
+      {const cd={};(D.clients||[]).forEach(c=>{if(c&&c.id)cd[c.id]=window.cdOne(c)});const pb=full?{}:(last.cd||{}),cn={};for(const id in cd){const sv=stable(cd[id]);cn[id]=sv;if(pb[id]!==sv)ops.push(['set',F.doc(co,'clientDetails',id),clean(cd[id])])}for(const id in pb)if(!(id in cn))ops.push(['del',F.doc(co,'clientDetails',id)]);next.cd=cn} // customer details copy the crew can read (whitelisted fields only)
     }else if(role==='manager'){
       for(const k in SPEC){if(MANAGER_SKIP.has(k)||k==='users')continue;const c=SPEC[k].c,prev=full?{}:(last[k]||{}),cur={};
         (D[k]||[]).forEach(x=>{if(!x.id)return;const s=stable(x);cur[x.id]=s;if(prev[x.id]!==s){const [a]=split(k,x);ops.push([prev[x.id]?'merge':'set',F.doc(co,c,x.id),a])}});
@@ -2431,6 +2650,7 @@ async function start(){
         for(const id in pb)if(!(id in cb))ops.push(['del',F.doc(co,'billingJobs',id)]);next.bj=cb}
       {const nm=[...new Set((D.parts||[]).map(p=>String(p.name||'').trim()).filter(Boolean))].sort();const sn=JSON.stringify(nm);if(full||sn!==last.pn)ops.push(['set',F.doc(co,'partNames','list'),{names:nm,at:new Date().toISOString()}]);next.pn=sn}
       const m=stable(pubPayload(D));if(full||m!==last.meta)ops.push(['set',pubRef,clean(pubPayload(D))]);next.meta=m;
+      {const cd={};(D.clients||[]).forEach(c=>{if(c&&c.id)cd[c.id]=window.cdOne(c)});const pb=full?{}:(last.cd||{}),cn={};for(const id in cd){const sv=stable(cd[id]);cn[id]=sv;if(pb[id]!==sv)ops.push(['set',F.doc(co,'clientDetails',id),clean(cd[id])])}for(const id in pb)if(!(id in cn))ops.push(['del',F.doc(co,'clientDetails',id)]);next.cd=cn} // customer details copy the crew can read (whitelisted fields only)
     }else if(role==='tech'){
       for(const k in TECHW){const {f,del}=TECHW[k],c=SPEC[k].c,pt=last[k]||{},cur={};(D[k]||[]).forEach(t=>{const s=stable(t);cur[t.id]=s;if(pt[t.id]!==s&&t[f]===me&&(k!=='orders'||!t.status||t.status==='open'))ops.push(['set',F.doc(co,c,t.id),clean(t)])});
         if(del)for(const id in pt)if(!(id in cur)&&JSON.parse(pt[id])[f]===me)ops.push(['del',F.doc(co,c,id)]);next[k]=cur}
@@ -2470,6 +2690,7 @@ async function start(){
       listenCol('orders',F.query(F.collection(co,'orderItems'),F.where('techEmails','array-contains',me)));
       listenCol('used',F.query(F.collection(co,'partsUsed'),F.where('techEmails','array-contains',me)));
       listenCol('pto',F.query(F.collection(co,'ptoRequests'),F.where('by','==',me)));
+      unsubs.push(F.onSnapshot(F.collection(co,'clientDetails'),s=>{window.cpClientDetails=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));rerenderSoon()},()=>{})); // customer details, read-only for the crew (never blocks sign-in)
       unsubs.push(F.onSnapshot(F.collection(co,'holidays'),s=>{const M={};s.docs.forEach(d=>M[d.id]=d.data());pubM.holidays=M;apply(compose('holidays'),s)},()=>{})); // closed days: read-only, never blocks sign-in
       unsubs.push(F.onSnapshot(F.doc(co,'partNames','list'),s=>{window.cpPartNames=(s.exists()&&s.data().names)||[]},()=>{}));
       unsubs.push(F.onSnapshot(pubRef,s=>{if(!s.exists())return;const D=getD();Object.assign(D.settings,s.data());apply(D,s)},err));
@@ -2481,10 +2702,12 @@ async function start(){
   // Firestore-backed photo store: photos/{id} (meta) + photos/{id}/chunks/{n} (base64 pieces < 1MB each)
   const CH=700000;
   const fsPhotos={
-    async list(jid){const c=F.collection(co,'photos');const q=(role==='owner'||role==='manager')?F.query(c,F.where('jobId','==',jid)):F.query(c,F.where('jobId','==',jid),F.where('techEmails','array-contains',me));return (await F.getDocs(q)).docs.map(d=>({id:d.id,...d.data()}))},
+    async all(jid){const c=F.collection(co,'photos');const q=(role==='owner'||role==='manager')?F.query(c,F.where('jobId','==',jid)):F.query(c,F.where('jobId','==',jid),F.where('techEmails','array-contains',me));return (await F.getDocs(q)).docs.map(d=>({id:d.id,...d.data()}))},
+    async list(jid){return (await this.all(jid)).filter(p=>p.kind!=='file')}, /* photos only */
+    async files(jid){return (await this.all(jid)).filter(p=>p.kind==='file')}, /* job files (PDFs etc.) are kept the same way as photos */
     async get(p){const s=await F.getDocs(F.collection(co,'photos',p.id,'chunks'));return s.docs.sort((a,b)=>+a.id-+b.id).map(d=>d.data().d).join('')},
-    async add(j,tag,data){const id=Math.random().toString(36).slice(2,12),n=Math.ceil(data.length/CH),wb=F.writeBatch(db),te=(j.techEmails||[]).slice();if(role!=='owner'&&role!=='manager'&&!te.includes(me))te.push(me);
-      wb.set(F.doc(co,'photos',id),{jobId:j.id,tag,by:me,byName:(window.phName?phName():me),at:new Date().toISOString(),n,techEmails:te});for(let i=0;i<n;i++)wb.set(F.doc(co,'photos',id,'chunks',String(i)),{d:data.slice(i*CH,(i+1)*CH)});await wb.commit();return {id}},
+    async add(j,tag,data,extra){const id=Math.random().toString(36).slice(2,12),n=Math.ceil(data.length/CH),wb=F.writeBatch(db),te=(j.techEmails||[]).slice();if(role!=='owner'&&role!=='manager'&&!te.includes(me))te.push(me);
+      wb.set(F.doc(co,'photos',id),{...(extra||{}),jobId:j.id,tag,by:me,byName:(window.phName?phName():me),at:new Date().toISOString(),n,techEmails:te});for(let i=0;i<n;i++)wb.set(F.doc(co,'photos',id,'chunks',String(i)),{d:data.slice(i*CH,(i+1)*CH)});await wb.commit();return {id}},
     async del(p){const wb=F.writeBatch(db);for(let i=0;i<(p.n||1);i++)wb.delete(F.doc(co,'photos',p.id,'chunks',String(i)));wb.delete(F.doc(co,'photos',p.id));await wb.commit()}
   };
 
@@ -2503,7 +2726,7 @@ async function start(){
   async function loadAllManager(fromCache=false){const D=norm(blank());let any=false;const GD=fromCache?F.getDocsFromCache:F.getDocs,G1=fromCache?(r=>F.getDocFromCache(r).catch(()=>null)):F.getDoc;
     const ks=Object.keys(SPEC).filter(k=>!MANAGER_SKIP.has(k));
     const [cols,bj,ps]=await Promise.all([
-      Promise.all(ks.map(k=>GD(F.collection(co,SPEC[k].c)))),
+      Promise.all(ks.map(k=>k==='invTrash'?GD(F.collection(co,SPEC[k].c)).catch(()=>({docs:[],size:0})):GD(F.collection(co,SPEC[k].c)))),
       GD(F.collection(co,'billingJobs')).catch(()=>null),
       G1(pubRef)]);
     ks.forEach((k,i)=>{const pub=cols[i];D[k]=pub.docs.map(d=>Object.assign({},d.data()));if(pub.size)any=true});
