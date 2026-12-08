@@ -85,6 +85,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .ph-grand td{border-top:2px solid #111;font-weight:800;font-size:16px;background:#fbeaeb;color:#111}.ph-grand td:last-child{color:#D7262E}.ph-pay td{color:#555;font-size:12.5px}.ph-due td{font-weight:800;border-top:1px solid #111;font-size:15px}
 .ph-sec{margin-bottom:10px}.ph-terms{margin-top:16px;padding-top:10px;border-top:1px solid #ddd;font-size:11.5px;color:#444;display:grid;grid-template-columns:2fr 1fr;gap:20px}
 .ph-sign{margin-top:18px;page-break-inside:avoid;break-inside:avoid}.ph-auth{font-size:12.5px;font-weight:600;margin-bottom:26px}.ph-lines{display:flex;gap:24px}.ph-lines>div{flex:2;font-size:11px;color:#666}.ph-lines>div.sm{flex:1}.ph-lines span{display:block;border-bottom:1px solid #111;height:22px;margin-bottom:4px}
+.ph-warranty{margin-top:14px;padding:9px 12px;border:1px solid #e3e3e3;border-radius:6px;background:#fafafa;font-size:10.5px;line-height:1.45;color:#444;break-inside:avoid;page-break-inside:avoid;overflow-wrap:anywhere}.ph-wtitle{font-weight:700;color:#222;font-size:11.5px;margin-bottom:3px}.ph-warranty p{margin:0 0 5px}.ph-wclose{font-style:italic;color:#555;margin-top:2px}
 .ph-foot{margin-top:22px;text-align:center;font-size:12px;color:#777;border-top:1px solid #eee;padding-top:8px}
 @media (max-width:600px){.pdoc{padding:18px 14px}.ph-top{flex-direction:column}.ph-title{text-align:left}.ph-meta{margin-left:0}.ph-boxes,.ph-terms{grid-template-columns:1fr}.ph-bottom{flex-direction:column}.ph-tot{width:100%}.ph-logo{height:56px}}
 @page{size:letter;margin:0.5in 0.55in 0.6in;@bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:9pt;color:#888}}
@@ -979,6 +980,23 @@ render();
 /* ===================== Professional printable quote / invoice ===================== */
 const DEF_TERMS='This quote is valid for 30 days from the date above. Payment is due upon completion unless otherwise agreed in writing. Workmanship is warranted for 1 year from completion; parts carry the manufacturer\'s warranty. Any additional work not described above will be quoted separately before it is performed.';
 const DEF_PAY='Cash, check (payable to Central Plumbing), or card.';
+/* LP-23: warranty printed on every invoice (owner can edit it in Settings). Blank = this wording.
+   Format: first line = heading, blocks separated by a blank line = paragraphs; a last block starting with "Thank you" is the closing line. */
+const DEF_WARRANTY=`One-Year Workmanship Warranty
+
+Central Plumbing stands behind our work. We warrant our installation workmanship for one year from the date of installation. If something fails because of how we installed it, we'll fix it at no charge, parts and labor included.
+
+Products and fixtures are covered by their manufacturer's warranty. Manufacturer warranties usually don't cover labor, trip charges, diagnostic fees or other costs unless the manufacturer says so. Any of those costs the manufacturer doesn't cover are the customer's responsibility.
+
+Thank you for choosing Central Plumbing!`;
+function warrantyParts(s){const raw=String(s.invoiceWarranty||'').trim()?String(s.invoiceWarranty):DEF_WARRANTY;
+ const lines=raw.replace(/\r/g,'').split('\n');let k=0;while(k<lines.length&&!lines[k].trim())k++;
+ const title=(lines[k]||'').trim();
+ const blocks=lines.slice(k+1).join('\n').split(/\n\s*\n/).map(b=>b.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean);let close='';if(blocks.length&&/^thank you/i.test(blocks[blocks.length-1]))close=blocks.pop();
+ return {title,paras:blocks,close}}
+function warrantyHTML(s){const {title,paras:blocks,close}=warrantyParts(s);
+ return `<div class="ph-warranty">${title?`<div class="ph-wtitle">${esc(title)}</div>`:''}${blocks.map(b=>`<p>${esc(b)}</p>`).join('')}${close?`<div class="ph-wclose">${esc(close)}</div>`:''}</div>`}
+const warrantyHasThanks=s=>/thank you/i.test(String(s.invoiceWarranty||'').trim()?String(s.invoiceWarranty):DEF_WARRANTY);
 const noSample=s=>String(s??'').replace(/^Sample - /,'');
 function printDoc(kind,d){const s=D.settings,c=C(d.client)||{},q=kind=='quote';const job=q?D.jobs.find(j=>j.quote==d.id):J(d.job);
  const t=q?qTotals(d):invT(d);const vd=+s.quoteValidDays||30;const valid=q&&d.date?addDays(d.date,vd):'';
@@ -998,8 +1016,9 @@ function printDoc(kind,d){const s=D.settings,c=C(d.client)||{},q=kind=='quote';c
  <div class="ph-bottom"><div class="ph-left">${d.notes?`<div class="ph-sec"><div class="ph-lbl">Notes</div><div>${esc(d.notes).replace(/\n/g,'<br>')}</div></div>`:''}</div>
  <table class="ph-tot"><tr><td>Subtotal</td><td class="r">${money(t.sub)}</td></tr><tr><td>Tax (${+d.tax||0}%)</td><td class="r">${money(t.tax)}</td></tr><tr class="ph-grand"><td>Total</td><td class="r">${money(t.total)}</td></tr>${q?'':`${(d.payments||[]).map(p=>`<tr class="ph-pay"><td>Payment ${new Date(p.date+'T00:00').toLocaleDateString()} · ${esc(p.method)}</td><td class="r">−${money(p.amount)}</td></tr>`).join('')}<tr class="ph-due"><td>Balance due</td><td class="r">${money(t.bal)}</td></tr>`}</table></div>
  <div class="ph-terms"><div class="ph-sec"><div class="ph-lbl">Terms</div><div>${esc(s.terms||DEF_TERMS).replace(/\n/g,'<br>')}</div></div><div class="ph-sec"><div class="ph-lbl">Payment methods</div><div>${esc(s.payMethods||DEF_PAY)}</div></div></div>
+ ${q?'':warrantyHTML(s)}
  ${q?`<div class="ph-sign"><div class="ph-auth">I authorize the work described above and agree to the terms.</div><div class="ph-lines"><div><span></span>Customer signature</div><div><span></span>Printed name</div><div class="sm"><span></span>Date</div></div></div>`:''}
- <div class="ph-foot">Thank you for choosing ${esc(s.company||'Central Plumbing')}!${s.phone||1?` · ${esc(fmtPhone(s.phone||'308-390-8535'))}`:''}</div></div>`}
+ <div class="ph-foot">${!q&&warrantyHasThanks(s)?esc(fmtPhone(s.phone||'308-390-8535')):`Thank you for choosing ${esc(s.company||'Central Plumbing')}!${s.phone||1?` · ${esc(fmtPhone(s.phone||'308-390-8535'))}`:''}`}</div></div>`}
 const PRINT_TIP='<div class="card noprint" style="font-size:13px;color:var(--m);padding:10px 14px">🖨 Tip: in the print window open <b>More settings</b> and turn off <b>Headers and footers</b> for the cleanest page (set Margins to Default).</div>';
 function swapDoc(h,kind,d){const i=h.lastIndexOf('<div class="qv">');if(i<0)return h;return h.slice(0,i)+PRINT_TIP+printDoc(kind,d)}
 {const _q=quoteDoc;quoteDoc=function(q){return swapDoc(_q(q),'quote',q)}}
@@ -1008,7 +1027,8 @@ function swapDoc(h,kind,d){const i=h.lastIndexOf('<div class="qv">');if(i<0)retu
 {const _vs=V.settings;V.settings=()=>{let h=_vs();if(!isAdmin())return h;const s=D.settings;const f=(k,l,t='text',ph='')=>`<div><label>${l}</label><input type="${t}" value="${esc(s[k]??'')}" placeholder="${esc(ph)}" onchange="D.settings.${k}=this.type=='number'?+this.value:this.value;save()"></div>`;
  return `<div class="card"><h2>Quotes & invoices (printed)</h2><div class="row">${f('address','Business address (optional)','text','Central City, NE')}${f('license','License # (optional)')}</div><div class="row">${f('email','Email (optional)')}${f('quoteValidDays','Quotes valid for (days)','number','30')}</div>
  <label>Terms printed on quotes & invoices</label><textarea rows="4" onchange="D.settings.terms=this.value;save()" placeholder="${esc(DEF_TERMS)}">${esc(s.terms||'')}</textarea><small style="color:var(--m)">Leave blank to use the standard wording shown.</small>
- <label>Payment methods accepted</label><input value="${esc(s.payMethods||'')}" placeholder="${esc(DEF_PAY)}" onchange="D.settings.payMethods=this.value;save()"></div>`+h}}
+ <label>Payment methods accepted</label><input value="${esc(s.payMethods||'')}" placeholder="${esc(DEF_PAY)}" onchange="D.settings.payMethods=this.value;save()"></div>
+ ${isOwner()?`<div class="card"><h2>Invoice warranty</h2><label>Warranty printed on every invoice</label><textarea rows="7" onchange="D.settings.invoiceWarranty=this.value;save()" placeholder="${esc(DEF_WARRANTY)}">${esc(s.invoiceWarranty||'')}</textarea><small style="color:var(--m)">The first line is the heading. Leave a blank line between paragraphs. A last paragraph that starts with “Thank you” is shown as the closing line. Leave blank to use the standard wording shown.</small></div>`:''}`+h}}
 render();
 </script>
 <script>
@@ -2243,6 +2263,7 @@ function docPDF(kind,d){const W=612,H=792,M=42,LH=14;const s=D.settings||{},c=(t
   const t=q?(typeof qTotals=='function'?qTotals(d):{sub:0,tax:0,total:0}):(typeof invT=='function'?invT(d):{sub:0,tax:0,total:0,paid:0,bal:0});
   const co=s.company||'Central Plumbing';
   const enc=x=>{x=String(x??'').replace(/\u200B/g,'').replace(/[–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...').replace(/×/g,'x');let o='';for(const ch of x){const n=ch.charCodeAt(0);o+=n==0xb7||(n>=32&&n<127)||(n>=0xa0&&n<=0xff)?ch:'?'}return o.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')};
+  const pdfTextW=(str,size)=>{const hw={' ':278,'!':278,'"':355,"'":191,'(':333,')':333,',':278,'-':333,'.':278,'/':278,':':278,';':278,'?':556};let w=0;for(const ch of enc(str)){const n=ch.charCodeAt(0);w+=hw[ch]??(n>=48&&n<=57?556:/[A-Z]/.test(ch)?667:/[a-z]/.test(ch)?(['i','l','j','t','f','r'].includes(ch)?({i:222,l:222,j:222,t:278,f:278,r:333})[ch]:556):556)}return w*size/1000};
   const fit=(x,n)=>{x=String(x??'');return x.length>n?x.slice(0,n-1)+'...':x};
   const moneyS=n=>typeof money=='function'?money(n):('$'+((+n||0).toFixed(2)));
   const fmtD=x=>x?new Date(x+'T00:00').toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'';
@@ -2264,6 +2285,18 @@ function docPDF(kind,d){const W=612,H=792,M=42,LH=14;const s=D.settings||{},c=(t
   if(!q){(d.payments||[]).forEach(p=>rows.push(['Payment '+(p.date||'')+' '+(p.method||''),-(+p.amount||0)]));rows.push(['Balance due',t.bal])}
   rows.forEach(([lab,val],i)=>{need(LH+2);const b=lab=='Total'||lab=='Balance due';T(400,y,lab,b,9);T(W-M,y,moneyS(val),b,9,true);y-=LH});
   if(d.notes){y-=8;need(40);T(M,y,'Notes',true,8);y-=12;String(d.notes).split(/\n/).forEach(line=>{need(LH);T(M,y,fit(line,90),false,9);y-=LH})}
+  if(!q){/* LP-23: warranty on the saved / emailed PDF too (same wording as the on-screen invoice) */
+    const WP=warrantyParts(s),maxW=W-2*M-16,sz=8,lh=10.5;
+    const wrap=(str,size)=>{const out=[];let ln='';for(const wd of String(str).split(/\s+/).filter(Boolean)){const c=ln?ln+' '+wd:wd;if(pdfTextW(c,size)<=maxW)ln=c;else{if(ln)out.push(ln);ln=wd}}if(ln)out.push(ln);return out};
+    const pl=WP.paras.map(x=>wrap(x,sz));const nLines=pl.reduce((a,b)=>a+b.length,0);
+    const boxH=10+(WP.title?13:0)+nLines*lh+(pl.length-1)*5+(WP.close?14:0)+8;
+    y-=18;if(y-boxH<M){newPage()}
+    const top=y;cur+=`0.85 0.85 0.85 RG 0.976 0.976 0.976 rg 0.6 w ${M} ${(top-boxH).toFixed(1)} ${W-2*M} ${boxH.toFixed(1)} re B\n0 0 0 rg\n`;
+    y=top-15;
+    if(WP.title){T(M+8,y,WP.title,true,9);y-=13}
+    pl.forEach((lines,i)=>{if(i)y-=5;lines.forEach(l=>{T(M+8,y,l,false,sz);y-=lh})});
+    if(WP.close){y-=2;T(M+8,y,WP.close,false,sz);y-=lh}
+    y=top-boxH}
   pages.push(cur);
   const objs=[];const add=x=>{objs.push(x);return objs.length};
   add('<< /Type /Catalog /Pages 2 0 R >>');add('');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
@@ -2314,7 +2347,7 @@ const SPEC={clients:{c:'clients'},workers:{c:'workers',priv:['rate','cost']},job
 // what techs may write: collection -> owner field that must equal their email, and whether they may delete
 const TECHW={time:{f:'email',del:false},notes:{f:'by',del:false},leads:{f:'by',del:false},orders:{f:'by',del:true},used:{f:'by',del:true},pto:{f:'by',del:true}};
 const SCHEMA=3; // v3: split part/quote/invoice/template costs into *_private so managers never read them
-const PUB_KEYS=['company','phone','email','rate','fee','tax','address','terms','quoteValidDays','license','payMethods'];
+const PUB_KEYS=['company','phone','email','rate','fee','tax','address','terms','quoteValidDays','license','payMethods','invoiceWarranty'];
 const pubPayload=D=>{const S=D.settings||{},o=Object.fromEntries(PUB_KEYS.map(k=>[k,S[k]??'']));o.seq=D.seq||{i:1001};return o};
 const MANAGER_SKIP=new Set(['priceImports']); // owner-only collections managers must not read or write
 function scrubFinancial(D,role){if(!D||role==='owner')return D;
