@@ -428,7 +428,7 @@ const OWNER_EMAILS=['cdbonser@gmail.com','thecentralplumber@gmail.com'];
 const isOwner=()=>window.userRole?window.userRole==='owner':(!window.userEmail||OWNER_EMAILS.includes(String(window.userEmail).toLowerCase())); // offline/unconfigured = single-device owner
 const isManager=()=>window.userRole==='manager';
 const isAdmin=()=>isOwner()||isManager(); /* operational; not pay/cost/profit */
-function norm(x){if(!x)return x;['workers','clients','quotes','jobs','time','parts','templates','invoices','recurring','checklistTemplates','users','notes','leads','messages','priceImports','orders','used','pto','holidays','invTrash','rlist'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});x.seq=Object.assign({q:1001,j:1,i:1001},x.seq||{});x.settings=x.settings||blank().settings;return x}
+function norm(x){if(!x)return x;['workers','clients','quotes','jobs','time','parts','templates','invoices','recurring','checklistTemplates','users','notes','leads','messages','priceImports','orders','used','pto','holidays','invTrash','rlist','rtruck'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});x.seq=Object.assign({q:1001,j:1,i:1001},x.seq||{});x.settings=x.settings||blank().settings;return x}
 norm(D);
 
 {const _setD=window.setD;window.setD=x=>_setD(norm(x))}
@@ -563,7 +563,7 @@ const mapUrl=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComp
 
 /* tabs */
 {const ins=(after,arr)=>{const i=TABS.findIndex(t=>t[0]==after);TABS.splice(i+1,0,...arr)};ins('jobs',[['cal','Calendar']]);ins('quotes',[['invoices','Invoices']]);const s=TABS.findIndex(t=>t[0]=='settings');TABS.splice(s,0,['reports','Reports'],['team','Team'])}
-{const _r=render;render=function(){const all=TABS.slice();if(isTech()){TABS.splice(0,TABS.length,...all.filter(t=>TECH_TABS.includes(t[0])));if(!TECH_TABS.includes(tab))tab='dash'}try{_r()}finally{TABS.splice(0,TABS.length,...all)}}}
+{const _r=render;render=function(){const all=TABS.slice();if(isTech()){TABS.splice(0,TABS.length,...all.filter(t=>TECH_TABS.includes(t[0])));if(!TECH_TABS.includes(tab)&&!(tab=='restock'&&canRs()))tab='dash'}try{_r()}finally{TABS.splice(0,TABS.length,...all)}}}
 const asTech=fn=>{if(isAdmin())return fn();const w=D.workers,me=myWorkerId();D.workers=w.filter(x=>x.id==me);try{return fn()}finally{D.workers=w}};
 
 /* derived/denormalised fields used by Firestore rules (owner side) */
@@ -750,10 +750,10 @@ function editClt(id){const t=id?D.checklistTemplates.find(x=>x.id==id):{name:'',
 function saveClt(id){const n=$('#ctn').value.trim();if(!n)return alert('Name required');const items=$('#cti').value.split('\n').map(s=>s.trim()).filter(Boolean);let t=id?D.checklistTemplates.find(x=>x.id==id):{id:uid()};Object.assign(t,{name:n,items});if(!id)D.checklistTemplates.push(t);save();modal();render()}
 
 /* ---------- team / users ---------- */
-V.team=()=>`<div class="card"><h2>Team & logins</h2><p style="font-size:14px;color:var(--m)">Owners (full access): ${OWNER_EMAILS.map(esc).join(', ')}. Techs see only their assigned jobs, those clients' contact info, job notes/photos/checklists, and their own time clock. No prices, costs, invoices, reports or settings. <b>Billing (view hours only)</b> sees everyone's clock hours with job number and customer name, read-only. No pay, prices, quotes, invoices or editing, and no clock buttons.</p>
+V.team=()=>`<div class="card"><h2>Team & logins</h2><p style="font-size:14px;color:var(--m)">Owners (full access): ${OWNER_EMAILS.map(esc).join(', ')}. Techs see only their assigned jobs, those clients' contact info, job notes/photos/checklists, and their own time clock. No prices, costs, invoices, reports or settings. Tick <b>Can use Restock</b> to let a crew member see and tick the truck, trailer and shop restock lists (nothing else changes for them). <b>Billing (view hours only)</b> sees everyone's clock hours with job number and customer name, read-only. No pay, prices, quotes, invoices or editing, and no clock buttons.</p>
  <div class="row" style="align-items:end"><div><label>Name</label><input id="un"></div><div><label>Email (their login)</label><input id="ue" type="email"></div><div><label>Role</label><select id="ur">${opt([['tech','Tech'],['owner','Owner'],['billing','Billing (view hours only)']],'tech')}</select></div><div><label>Linked worker (for jobs & time clock)</label><select id="uw">${opt(D.workers.map(w=>[w.id,w.name]),'','— none —')}<option value="__new" selected>+ Create worker with this name</option></select></div><div style="flex:0"><button class="btn" onclick="addUser()">Add</button></div></div>
  <div style="margin-top:12px;background:#fff6e5;border:1px solid #f3d49b;border-radius:8px;padding:10px;font-size:13px"><b>Step 2 — give them a login:</b> in <a href="https://console.firebase.google.com/project/plumbing-ops/authentication/users" target="_blank" rel="noopener">Firebase Console → Authentication → Users</a> click <b>Add user</b>, enter the same email and a temporary password. Then tell them to open the app, type their email and tap <b>Forgot password?</b> to set their own.</div></div>
- <div class="card"><div class="tw"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Worker</th><th></th></tr>${D.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><select onchange="D.users.find(x=>x.id=='${u.id}').role=this.value;save()">${opt([['tech','Tech'],['owner','Owner'],['billing','Billing (view hours only)']],u.role)}</select></td><td><select onchange="D.users.find(x=>x.id=='${u.id}').workerId=this.value;save()">${opt(D.workers.map(w=>[w.id,w.name]),u.workerId,'— none —')}</select></td><td><button class="btn sm d" onclick="if(confirm('Remove access for ${esc(u.email)}? (Also disable/delete them in Firebase Authentication.)')){D.users=D.users.filter(x=>x.id!='${u.id}');save();render()}">Remove</button></td></tr>`).join('')||'<tr><td colspan=5>No employees yet.</td></tr>'}</table></div></div>`;
+ <div class="card"><div class="tw"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Worker</th><th>Restock</th><th></th></tr>${D.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><select onchange="D.users.find(x=>x.id=='${u.id}').role=this.value;save()">${opt([['tech','Tech'],['owner','Owner'],['billing','Billing (view hours only)']],u.role)}</select></td><td><select onchange="D.users.find(x=>x.id=='${u.id}').workerId=this.value;save()">${opt(D.workers.map(w=>[w.id,w.name]),u.workerId,'— none —')}</select></td><td>${u.role=='tech'?`<label style="margin:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--t)"><input type="checkbox" style="width:20px;height:20px" ${u.restock?'checked':''} onchange="D.users.find(x=>x.id=='${u.id}').restock=this.checked;save()"> Can use Restock</label>`:''}</td><td><button class="btn sm d" onclick="if(confirm('Remove access for ${esc(u.email)}? (Also disable/delete them in Firebase Authentication.)')){D.users=D.users.filter(x=>x.id!='${u.id}');save();render()}">Remove</button></td></tr>`).join('')||'<tr><td colspan=6>No employees yet.</td></tr>'}</table></div></div>`;
 function addUser(){if(!isOwner())return;const name=$('#un').value.trim(),email=$('#ue').value.trim().toLowerCase();if(!name||!/^[^@\s\/]+@[^@\s\/]+\.[^@\s\/]+$/.test(email))return alert('Enter a name and a valid email');let wid=$('#uw').value;if(wid=='__new'){const w={id:uid(),name,rate:0};D.workers.push(w);wid=w.id}
  const ex=D.users.find(u=>u.id==email);const u=ex||{id:email};const rl=$('#ur').value;if(rl=='billing'&&wid&&$('#uw').value=='__new'){D.workers=D.workers.filter(x=>x.id!=wid);wid=''}Object.assign(u,{email,name,role:rl,workerId:rl=='billing'?'':wid});if(!ex)D.users.push(u);save();render();alert('Added. Now create their login in Firebase Authentication (see the yellow box).')}
 {const _vt=V.team;V.team=()=>{if(isOwner())return _vt();if(!isAdmin())return '';
@@ -905,7 +905,7 @@ let lastSub={};try{lastSub=JSON.parse(localStorage.getItem('cp-lastsub'))||{}}ca
 function goGroup(g){if(g=='more'){if(groupOf(tab)=='more'&&tab!='more'){go('more');return}go(lastSub.more&&lastSub.more!='more'&&isAdmin()?'more':'more');return}const subs=GROUPS[g].subs();const t=subs.some(s=>s[0]==lastSub[g])?lastSub[g]:subs[0][0];if(t==tab&&g==groupOf(tab)){scrollTo(0,0);return}go(t)}
 V.more=()=>`<div class="card morelist">${MORE.map(([k,l,i])=>{const lab=k==='settings'&&!isOwner()?'Settings':l;return `<button onclick="go('${k}')"><span class="mi">${i}</span><span style="flex:1;text-align:left">${lab}</span><span style="color:var(--m)">›</span></button>`}).join('')}</div>`;
 document.body.insertAdjacentHTML('beforeend','<nav id="bnav" class="noprint"></nav>');
-{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto','plist','cdir'].includes(tab)){tab='dash';_r()}
+{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto','plist','cdir'].concat(canRs()?['restock']:[]).includes(tab)){tab='dash';_r()}
  const g=groupOf(tab);if(tab!='more'){lastSub[g]=tab;localStorage.setItem('cp-lastsub',JSON.stringify(lastSub))}
  if(location.hash.slice(1)!=tab)history.replaceState(null,'','#'+tab);
  const nl=typeof openLeads=='function'?openLeads().length:0;
@@ -1808,8 +1808,12 @@ function fcSubmit(){if(!FC||fcMissing().length)return;const j=J(FC.id);if(!jCanF
 function finInsert(id){const j=J(id),m=document.querySelector('#modal .modal > div');if(!j||!m||document.querySelector('#modal .finbar'))return;m.insertAdjacentHTML('beforeend',finBar(j))}
 /* ===== Owners: Restock list (Jobs › Restock), check off as the truck is restocked ===== */
 const rsOpenN=()=>(D.jobs||[]).reduce((n,j)=>n+(j.restock||[]).filter(r=>!r.done).length,0);
-function rsTick(jid,rid,on){if(!isAdmin())return;const j=J(jid),r=j&&(j.restock||[]).find(x=>x.id==rid);if(!r)return;r.done=!!on;if(on){r.doneBy=ME();r.doneAt=new Date().toISOString()}else{delete r.doneBy;delete r.doneAt}save();render()}
-V.restock=()=>{if(!isAdmin())return '';const L=(D.jobs||[]).filter(j=>(j.restock||[]).length&&(!(jf.q&&jf.q.trim())||jobMatch(j,jf.q)));
+function canRs(){return isAdmin()||(isTech()&&!!window.userRestock)} /* Restock screen: owners, managers, and crew members with the Restock switch (Team > Logins) */
+function rsTick(jid,rid,on){if(!canRs())return;const now=new Date().toISOString();
+ if(isAdmin()){const j=J(jid),r=j&&(j.restock||[]).find(x=>x.id==rid);if(!r)return;r.done=!!on;r.ts=now;if(on){r.doneBy=ME();r.doneAt=now}else{delete r.doneBy;delete r.doneAt}}
+ else{const r=(D.rtruck||[]).find(x=>x.jobId==jid&&x.rid==rid);if(!r)return;r.done=!!on;r.ts=now;if(on){r.doneBy=ME();r.doneAt=now}else{r.doneBy='';r.doneAt=''}}
+ save();render()}
+V.restock=()=>{if(!canRs())return '';const L=(D.jobs||[]).filter(j=>(j.restock||[]).length&&(!(jf.q&&jf.q.trim())||jobMatch(j,jf.q)));
  const op=L.filter(j=>j.restock.some(r=>!r.done)).sort((a,b)=>(b.finishedAt||'').localeCompare(a.finishedAt||'')),dn=L.filter(j=>!j.restock.some(r=>!r.done));
  const row=(j,r)=>`<div class="rsit${r.done?' done':''}"><input type="checkbox" ${r.done?'checked':''} onchange="rsTick('${j.id}','${r.id}',this.checked)"><span><b>${r.qty||1}×</b> ${esc(r.text)}<br><small>${esc(r.byName||'')}${r.at?' · '+esc(fmtDT(r.at)):''}${r.done&&r.doneAt?' · restocked '+esc(fmtDT(r.doneAt)):''}</small></span></div>`;
  const G=j=>`<div class="card ordg"><div class="ordjh" onclick="editJob('${j.id}')"><b>${esc(jName(j))}</b></div>${j.restock.map(r=>row(j,r)).join('')}</div>`;
@@ -1819,14 +1823,14 @@ V.restock=()=>{if(!isAdmin())return '';const L=(D.jobs||[]).filter(j=>(j.restock
 const RS_SEC=[['truck','Truck','🔧'],['trailer','Trailer','🚛'],['shop','Shop','🏭']];
 let rsSec='truck';try{const s=sessionStorage.getItem('cp-rssec');if(RS_SEC.some(x=>x[0]==s))rsSec=s}catch(e){}
 const rsL=k=>(D.rlist||[]).filter(r=>r.list==k);
-const rsListOpen=()=>(D.rlist||[]).filter(r=>!r.done).length;
-const rsOpenFor=k=>k=='truck'?rsOpenN():rsL(k).filter(r=>!r.done).length;
+const rsListOpen=()=>(D.rlist||[]).filter(r=>!r.done&&(r.list=='trailer'||r.list=='shop')).length;
+const rsOpenFor=k=>k=='truck'?(isAdmin()?rsOpenN():(D.rtruck||[]).filter(r=>!r.done).length):rsL(k).filter(r=>!r.done).length;
 function rsGo(k){rsSec=k;try{sessionStorage.setItem('cp-rssec',k)}catch(e){}render()}
-function rsAdd(k){if(!isAdmin()||!(k=='trailer'||k=='shop'))return;const t=document.getElementById('rsa_t'),q=document.getElementById('rsa_q');const text=String(t&&t.value||'').trim().slice(0,200);if(!text){if(t)t.focus();return}let n=parseFloat(q&&q.value);if(!(n>0))n=1;n=Math.min(n,10000);
+function rsAdd(k){if(!canRs()||!(k=='trailer'||k=='shop'))return;const t=document.getElementById('rsa_t'),q=document.getElementById('rsa_q');const text=String(t&&t.value||'').trim().slice(0,200);if(!text){if(t)t.focus();return}let n=parseFloat(q&&q.value);if(!(n>0))n=1;n=Math.min(n,10000);
  (D.rlist=D.rlist||[]).push({id:uid()+uid(),list:k,text,qty:n,by:ME(),byName:typeof phName=='function'?phName():ME(),at:new Date().toISOString(),done:false});save();render();setTimeout(()=>{const e=document.getElementById('rsa_t');if(e)e.focus()},30)}
-function rsListTick(id,on){if(!isAdmin())return;const r=(D.rlist||[]).find(x=>x.id==id);if(!r)return;r.done=!!on;if(on){r.doneBy=ME();r.doneAt=new Date().toISOString()}else{delete r.doneBy;delete r.doneAt}save();render()}
-function rsListDel(id){if(!isAdmin())return;const r=(D.rlist||[]).find(x=>x.id==id);if(!r)return;if(!confirm('Remove "'+r.text+'" from the list?'))return;D.rlist=D.rlist.filter(x=>x.id!=id);save();render()}
-function rsListClear(k){if(!isAdmin())return;const n=rsL(k).filter(r=>r.done).length;if(!n||!confirm('Remove the '+n+' restocked item'+(n>1?'s':'')+' from this list?'))return;D.rlist=D.rlist.filter(r=>!(r.list==k&&r.done));save();render()}
+function rsListTick(id,on){if(!canRs())return;const r=(D.rlist||[]).find(x=>x.id==id);if(!r)return;r.done=!!on;if(on){r.doneBy=ME();r.doneAt=new Date().toISOString()}else{delete r.doneBy;delete r.doneAt}save();render()}
+function rsListDel(id){if(!canRs())return;const r=(D.rlist||[]).find(x=>x.id==id);if(!r)return;if(!confirm('Remove "'+r.text+'" from the list?'))return;D.rlist=D.rlist.filter(x=>x.id!=id);save();render()}
+function rsListClear(k){if(!canRs())return;const n=rsL(k).filter(r=>r.done).length;if(!n||!confirm('Remove the '+n+' restocked item'+(n>1?'s':'')+' from this list?'))return;D.rlist=D.rlist.filter(r=>!(r.list==k&&r.done));save();render()}
 function rsListView(k){const meta=k=='trailer'?{ic:'🚛',h:'Trailer restock',p:'Stock the trailer needs. Add what to get, tick each one when it is restocked.',e:'Nothing to restock in the trailer'}:{ic:'🏭',h:'Shop restock',p:'Shop stock that needs replacing. Add what to get, tick each one when it is restocked.',e:'Nothing to restock in the shop'};
  const L=rsL(k),op=L.filter(r=>!r.done).sort((a,b)=>String(a.at).localeCompare(String(b.at))),dn=L.filter(r=>r.done).sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||'')));
  const row=r=>`<div class="rsit${r.done?' done':''}"><input type="checkbox" aria-label="Restocked" ${r.done?'checked':''} onchange="rsListTick('${r.id}',this.checked)"><span class="rsm"><b>${esc(r.qty||1)}×</b> ${esc(r.text)}<br><small>${esc(r.byName||'')}${r.at?' · '+esc(fmtDT(r.at)):''}${r.done&&r.doneAt?' · restocked '+esc(fmtDT(r.doneAt)):''}</small></span><button class="rsx" aria-label="Remove ${esc(r.text)}" onclick="rsListDel('${r.id}')">✕</button></div>`;
@@ -1834,10 +1838,17 @@ function rsListView(k){const meta=k=='trailer'?{ic:'🚛',h:'Trailer restock',p:
   <form class="rsadd" novalidate onsubmit="rsAdd('${k}');return false"><input id="rsa_t" class="rst" type="text" maxlength="200" autocomplete="off" placeholder="Part or item" aria-label="Part or item"><input id="rsa_q" class="rsq" type="number" inputmode="decimal" min="0.01" step="any" value="1" aria-label="Quantity"><button class="btn" type="submit">Add</button></form></div>`
   +(op.length?`<div class="card">${op.map(row).join('')}</div>`:`<div class="card" style="color:var(--m)">${meta.e}.</div>`)
   +(dn.length?`<details class="card"><summary>Restocked (${dn.length})</summary>${dn.map(row).join('')}<div style="margin-top:8px"><button class="btn sm s" onclick="rsListClear('${k}')">Clear restocked</button></div></details>`:'')}
-{const _vr=V.restock;V.restock=()=>{if(!isAdmin())return '';if(!RS_SEC.some(x=>x[0]==rsSec))rsSec='truck';
+/* Truck list for a crew member with the Restock switch: built from the truck mirror (no job access), grouped by job number */
+function rsTruckCrew(){const L=(D.rtruck||[]).filter(r=>r.jobId&&r.text),by={};L.forEach(r=>(by[r.jobId]=by[r.jobId]||[]).push(r));
+ const gs=Object.values(by).map(a=>a.sort((x,y)=>String(x.at).localeCompare(String(y.at)))),open=gs.filter(a=>a.some(r=>!r.done)).sort((a,b)=>String(b[0].at).localeCompare(String(a[0].at))),dn=gs.filter(a=>!a.some(r=>!r.done));
+ const row=r=>`<div class="rsit${r.done?' done':''}"><input type="checkbox" aria-label="Restocked" ${r.done?'checked':''} onchange="rsTick('${esc(r.jobId)}','${esc(r.rid)}',this.checked)"><span class="rsm"><b>${esc(r.qty||1)}×</b> ${esc(r.text)}<br><small>${esc(r.byName||'')}${r.at?' · '+esc(fmtDT(r.at)):''}${r.done&&r.doneAt?' · restocked '+esc(fmtDT(r.doneAt)):''}</small></span></div>`;
+ const G=a=>`<div class="card ordg"><div class="ordjh"><b>${a[0].jobNum?'Job '+esc(a[0].jobNum):'Job'}</b></div>${a.map(row).join('')}</div>`;
+ return `<div class="card"><h2 style="margin:0">🔧 Restock the truck</h2><small style="color:var(--m)">Parts the crew used from truck stock, from the Finish job checklist. Tick each one when it's replaced.</small></div>`
+  +(open.length?open.map(G).join(''):'<div class="card" style="color:var(--m)">Nothing to restock right now.</div>')+(dn.length?`<details class="card"><summary>Restocked (${dn.length} job${dn.length>1?'s':''})</summary>${dn.map(G).join('')}</details>`:'')}
+{const _vr=V.restock;V.restock=()=>{if(!canRs())return '';if(!RS_SEC.some(x=>x[0]==rsSec))rsSec='truck';
  const seg=`<div class="seg rsseg noprint">${RS_SEC.map(([k,l])=>{const n=rsOpenFor(k);return `<button class="${k==rsSec?'on':''}" onclick="rsGo('${k}')">${l}${n?` (${n})`:''}</button>`}).join('')}</div>`;
- return seg+(rsSec=='truck'?_vr():rsListView(rsSec))}}
-{const _js=GROUPS.jobs.subs;GROUPS.jobs.subs=()=>{const a=_js();if(!isAdmin())return a;const n=rsOpenN()+rsListOpen();return a.concat([['restock','Restock'+(n?' ('+n+')':'')]])}}
+ return seg+(rsSec=='truck'?(isAdmin()?_vr():rsTruckCrew()):rsListView(rsSec))}}
+{const _js=GROUPS.jobs.subs;GROUPS.jobs.subs=()=>{const a=_js();if(!canRs())return a;const n=rsOpenFor('truck')+rsListOpen();return a.concat([['restock','Restock'+(n?' ('+n+')':'')]])}}
 
 /* ---------- Parts used (Jobs → Parts used, every staff login; billing never loads it) ----------
    partsUsed/{id}: jobId, text (part name), qty, note, cat (picked from catalog), by, byName, at, editedAt, techEmails, inActual.
@@ -2609,7 +2620,7 @@ window.__boot=0;
 const SESS='cp-session';let fast=null;
 try{fast=JSON.parse(localStorage.getItem(SESS)||'null')}catch(e){}
 if(fast&&fast.email&&fast.role&&localStorage.getItem(K)&&!firebaseConfig.apiKey.startsWith('PASTE')){
-  window.userEmail=fast.email;window.userRole=fast.role;window.userWorkerId=fast.workerId||null;
+  window.userEmail=fast.email;window.userRole=fast.role;window.userWorkerId=fast.workerId||null;window.userRestock=fast.role==='tech'&&fast.restock===true;
   $('#auth').style.display='none';document.body.classList.add('cpwait');st.textContent='● connecting…';
   try{render()}catch(e){console.warn(e)}
 }else{fast=null;if(window.__bootPending)try{render()}catch(e){console.warn(e)}}
@@ -2645,6 +2656,19 @@ async function start(){
   const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
   const clean=o=>JSON.parse(JSON.stringify(o)); // strips undefined (Firestore rejects it)
   const meta=D=>({settings:D.settings,seq:D.seq,schema:SCHEMA});
+
+  /* Truck restock mirror: one small doc per restock line (job number, part, qty, done). Lets a crew member who has the Restock switch
+     see and tick the truck list WITHOUT being able to read any job. Owner/manager apps write it from job.restock and read ticks back. */
+  const rtItemTs=r=>String(r.ts||r.doneAt||r.at||'');
+  const rtDerive=D=>{const m={};(D.jobs||[]).forEach(j=>(j.restock||[]).forEach(r=>{if(!r||!r.id||!String(r.text||'').trim())return;m[j.id+'_'+r.id]={jobId:j.id,jobNum:String(j.num||''),rid:String(r.id),text:String(r.text).slice(0,200),qty:(+r.qty>0?Math.min(+r.qty,10000):1),byName:String(r.byName||'').slice(0,80),at:String(r.at||''),done:!!r.done,doneBy:r.done?String(r.doneBy||''):'',doneAt:r.done?String(r.doneAt||''):'',ts:rtItemTs(r)}}));return m};
+  async function rtCommit(ops){try{for(let i=0;i<ops.length;i+=400){const wb=F.writeBatch(db);ops.slice(i,i+400).forEach(([t,r,v])=>t=='set'?wb.set(r,v):wb.delete(r));await wb.commit()}return true}catch(e){console.warn('restockTruck sync',e);return false}}
+  function rtSoon(){if(role!=='owner'&&role!=='manager')return;clearTimeout(rtSoon.t);rtSoon.t=setTimeout(rtSync,500)}
+  async function rtSync(){if((role!=='owner'&&role!=='manager')||!ready||!last.rt||rtSync.b)return;if(rtSync.fail&&Date.now()-rtSync.fail<300000)return;rtSync.b=1;
+    try{const cur=rtDerive(getD()),pv=last.rt,nx={},ops=[];for(const id in cur){const s=stable(cur[id]);nx[id]=s;if(pv[id]!==s)ops.push(['set',F.doc(co,'restockTruck',id),clean(cur[id])])}for(const id in pv)if(!(id in cur))ops.push(['del',F.doc(co,'restockTruck',id)]);
+      if(ops.length){if(await rtCommit(ops))last.rt=nx;else rtSync.fail=Date.now()}}finally{rtSync.b=0}}
+  function rtMerge(s){const D=getD();let ch=0;const m={};s.docs.forEach(d=>{const x=d.data();m[d.id]=stable(x);const j=(D.jobs||[]).find(y=>y.id==x.jobId),r=j&&(j.restock||[]).find(y=>String(y.id)==String(x.rid));
+      if(!r)return;if(String(x.ts||'')>rtItemTs(r)&&!!x.done!==!!r.done){r.done=!!x.done;if(r.done){r.doneBy=x.doneBy||'';r.doneAt=x.doneAt||''}else{delete r.doneBy;delete r.doneAt}r.ts=String(x.ts);ch++}});
+    last.rt=m;if(ch){apply(D,s);push()}else rtSoon()}
   const split=(k,x)=>{if(SPEC[k].itemCost){const a=clean(x),costs=(x.items||[]).map(i=>i.cost!=null?+i.cost:null);if(a.items)a.items=a.items.map(i=>{const y=Object.assign({},i);delete y.cost;return y});return[a,clean({itemCosts:costs})]}
     const p=SPEC[k].priv;if(!p)return[clean(x),null];const a={},b={};for(const f in x)(p.includes(f)?b:a)[f]=x[f];return[clean(a),clean(b)]};
   const snapLast=D=>{const bj=last.bj;last={bj};for(const k in SPEC){last[k]={};(D[k]||[]).forEach(x=>last[k][x.id]=stable(x))}last.meta=stable(meta(D))};
@@ -2680,6 +2704,9 @@ async function start(){
       for(const k in TECHW){const {f,del}=TECHW[k],c=SPEC[k].c,pt=last[k]||{},cur={};(D[k]||[]).forEach(t=>{const s=stable(t);cur[t.id]=s;if(pt[t.id]!==s&&t[f]===me&&(k!=='orders'||!t.status||t.status==='open'))ops.push(['set',F.doc(co,c,t.id),clean(t)])});
         if(del)for(const id in pt)if(!(id in cur)&&JSON.parse(pt[id])[f]===me)ops.push(['del',F.doc(co,c,id)]);next[k]=cur}
       const pj=last.jobs||{},cj={};(D.jobs||[]).forEach(j=>{const s=stable(j);cj[j.id]=s;if(pj[j.id]&&pj[j.id]!==s){const o=JSON.parse(pj[j.id]);const fin=o.status!==j.status&&j.status==='Completed'&&j.finishedBy===me;if(fin||stable(o.techNotes)!==stable(j.techNotes)||stable(o.checklist)!==stable(j.checklist))ops.push(['upd',F.doc(co,'jobs',j.id),Object.assign({techNotes:j.techNotes||'',checklist:clean(j.checklist||[]),updatedBy:me},fin?Object.assign({status:'Completed',finishedBy:me,finishedByName:j.finishedByName||'',finishedAt:j.finishedAt},j.restock?{restock:clean(j.restock)}:{},j.finishSummary?{finishSummary:clean(j.finishSummary)}:{}):{})])}});next.jobs=cj;
+      if(window.userRestock){ // Restock screen: Trailer/Shop lists + tick truck items. Only after the live copy has loaded.
+        if(last.rlist){const pt=last.rlist,cur={};(D.rlist||[]).forEach(t=>{const s=stable(t);cur[t.id]=s;if(pt[t.id]!==s)ops.push(['set',F.doc(co,'restockLists',t.id),clean(t)])});for(const id in pt)if(!(id in cur))ops.push(['del',F.doc(co,'restockLists',id)]);next.rlist=cur}
+        if(last.rtruck){const pt=last.rtruck,cur={};(D.rtruck||[]).forEach(t=>{const s=stable(t);cur[t.id]=s;if(pt[t.id]&&pt[t.id]!==s)ops.push(['upd',F.doc(co,'restockTruck',t.id),{done:!!t.done,doneBy:t.done?String(t.doneBy||''):'',doneAt:t.done?String(t.doneAt||''):'',ts:String(t.ts||'')}])});next.rtruck=cur}}
     }
     if(await commit(ops))Object.assign(last,next);
   }
@@ -2718,10 +2745,12 @@ async function start(){
       unsubs.push(F.onSnapshot(F.collection(co,'clientDetails'),s=>{window.cpClientDetails=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));rerenderSoon()},()=>{})); // customer details, read-only for the crew (never blocks sign-in)
       unsubs.push(F.onSnapshot(F.collection(co,'holidays'),s=>{const M={};s.docs.forEach(d=>M[d.id]=d.data());pubM.holidays=M;apply(compose('holidays'),s)},()=>{})); // closed days: read-only, never blocks sign-in
       unsubs.push(F.onSnapshot(F.doc(co,'partNames','list'),s=>{window.cpPartNames=(s.exists()&&s.data().names)||[]},()=>{}));
+      if(window.userRestock){listenCol('rlist',F.collection(co,'restockLists'),false,true);listenCol('rtruck',F.collection(co,'restockTruck'),false,true)}
       unsubs.push(F.onSnapshot(pubRef,s=>{if(!s.exists())return;const D=getD();Object.assign(D.settings,s.data());apply(D,s)},err));
     }
+    if(role==='owner'||role==='manager')unsubs.push(F.onSnapshot(F.collection(co,'restockTruck'),s=>rtMerge(s),e=>console.warn('restockTruck',e))); // crew restock ticks come back into the jobs
   }
-  function apply(D,s){applying=true;if(window.cpTimePending){window.cpTimePending.ackIfServer(D,s);window.cpTimePending.apply(D)}setDSoon(D);applying=false;st.textContent=s.metadata.fromCache?'● offline (cached)':(s.metadata.hasPendingWrites?'● syncing…':'● live');if(window.cpTimePending&&window.cpTimePending.load().length)setTimeout(()=>{if(window.cloudSave)window.cloudSave()},0);rerenderSoon();$('#cname').innerHTML='<img src="logo-mono-white.png" alt="" class="hlogo">'+esc(!D.settings.company||D.settings.company=='Your Plumbing Co.'?'Central Plumbing':D.settings.company)}
+  function apply(D,s){rtSoon();applying=true;if(window.cpTimePending){window.cpTimePending.ackIfServer(D,s);window.cpTimePending.apply(D)}setDSoon(D);applying=false;st.textContent=s.metadata.fromCache?'● offline (cached)':(s.metadata.hasPendingWrites?'● syncing…':'● live');if(window.cpTimePending&&window.cpTimePending.load().length)setTimeout(()=>{if(window.cloudSave)window.cloudSave()},0);rerenderSoon();$('#cname').innerHTML='<img src="logo-mono-white.png" alt="" class="hlogo">'+esc(!D.settings.company||D.settings.company=='Your Plumbing Co.'?'Central Plumbing':D.settings.company)}
   function err(e){endWait();st.textContent='⚠ '+nice(e);console.warn(e);if(e.code=='permission-denied'&&role!=='owner'&&role!=='manager'){alert('Access problem: '+nice(e));A.signOut(auth)}}
 
   // Firestore-backed photo store: photos/{id} (meta) + photos/{id}/chunks/{n} (base64 pieces < 1MB each)
@@ -2762,16 +2791,16 @@ async function start(){
 
   A.onAuthStateChanged(auth,async u=>{
     unsubs.forEach(x=>x());unsubs=[];noteUnsubs.forEach(x=>x());noteUnsubs=[];ready=false;role=null;
-    window.userEmail=u?u.email:null;window.userRole=null;window.userWorkerId=null;
+    window.userEmail=u?u.email:null;window.userRole=null;window.userWorkerId=null;window.userRestock=false;
     window.cpPush=null;window.cpNotes=null;
     if(!u){window.photoStore=window.localPhotoStore;if(fast){fast=null;localStorage.removeItem(SESS);setD(norm(blank()));render()}showLogin();return}
     me=u.email.toLowerCase();body.innerHTML='<p style="color:var(--m)">Loading company data…</p>';
     try{
-      let workerId=null;if((window.OWNER_LIST||[]).includes(me))role='owner';
-      try{const ud=await F.getDoc(F.doc(co,'users',me));if(ud.exists()){const x=ud.data();if(!role)role=x.role==='owner'?'owner':x.role==='manager'?'manager':x.role==='billing'?'billing':'tech';workerId=x.workerId||null}}catch(e){if(!role)throw e}
+      let workerId=null,rsw=false;if((window.OWNER_LIST||[]).includes(me))role='owner';
+      try{const ud=await F.getDoc(F.doc(co,'users',me));if(ud.exists()){const x=ud.data();if(!role)role=x.role==='owner'?'owner':x.role==='manager'?'manager':x.role==='billing'?'billing':'tech';workerId=x.workerId||null;rsw=x.restock===true}}catch(e){if(!role)throw e}
       if(!role){showLogin('This account ('+u.email+') is not on the team. Ask an owner to add you in Team.');await A.signOut(auth);return}
       if(fast&&(fast.email!==me||fast.role!==role)){fast=null;setD(norm(blank()))} // saved screen was for someone else / another role: drop it
-      window.userRole=role;window.userWorkerId=workerId;window.photoStore=fsPhotos;
+      window.userRole=role;window.userWorkerId=workerId;window.userRestock=role==='tech'&&rsw;window.photoStore=fsPhotos;
       const subId=async ep=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ep)))).slice(0,20).map(b=>b.toString(16).padStart(2,'0')).join('');
       window.cpPush={ // device subscriptions: companies/main/pushSubs/{hash(endpoint)}; prefs: companies/main/pushPrefs/{email}
         async saveSub(s){await F.setDoc(F.doc(co,'pushSubs',await subId(s.endpoint)),{email:me,role,endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth},ua:navigator.userAgent.slice(0,200),at:new Date().toISOString()})},
@@ -2806,7 +2835,7 @@ async function start(){
       }else{if(!fast)setD(norm(blank()));ready=true} // keep the saved screen until live data arrives
       listen();window.onUserChange&&window.onUserChange();
       $('#auth').style.display='none';$('#signout').style.display='';$('#signout').title=u.email+' ('+role+')';
-      localStorage.setItem(SESS,JSON.stringify({email:me,role,workerId}));
+      localStorage.setItem(SESS,JSON.stringify({email:me,role,workerId,restock:!!window.userRestock}));
       if((role!=='owner'&&role!=='manager')||!waitSrv.size)endWait(); // owners/managers: wait until lists are live from the server
       rerender();
     }catch(e){console.warn(e);if(e.code=='permission-denied'){showLogin('This account ('+u.email+') is not allowed to access company data.');A.signOut(auth)}else showLogin('Error: '+nice(e))}
