@@ -115,6 +115,12 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .rsit{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #eef0f2}.rsit input{width:22px;height:22px;margin-top:2px}.rsit.done span{color:var(--m);text-decoration:line-through}
 .rsseg{margin:0 0 10px}.rsseg button{min-width:0;padding:11px 2px;font-size:15px;overflow-wrap:anywhere}
 .rsadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:stretch}.rsadd .rst{flex:1 1 180px;min-width:0;width:auto;font-size:16px}.rsadd .rsq{flex:0 0 76px;min-width:0;width:76px;font-size:16px}.rsadd .btn{flex:0 0 auto;margin:0}
+.rstkh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.rstkh h3{margin:0;font-size:17px;flex:1 1 auto;min-width:0}.rstkok{background:#e5f4ea;border:1px solid #b9dfc5;color:#136b38;border-radius:10px;padding:1px 9px;font-weight:700;font-size:12px;white-space:nowrap}
+.card.rstk{border-left:7px solid var(--tk,#8a8f98)}.tkdot{flex:0 0 auto;width:14px;height:14px;border-radius:50%;background:var(--tk,#8a8f98);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.jcust{border:1px solid var(--l);border-radius:8px;padding:8px 10px;margin:8px 0;background:#fafbfc}.jcust summary{cursor:pointer;font-weight:600}@media(max-width:480px){.jcust .row{flex-direction:column}.jcust .row>*{min-width:0;width:100%}}.jcustb{margin-top:6px}.jclinks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.jclinks .btn{margin:0}.jphone a{font-size:16px}
+.clisearch label{display:block;margin:0 0 4px}.clisearch input{font-size:16px}
+.archdlg h2{font-size:20px}.archbtns{display:flex;flex-direction:column;gap:8px}.archbtns .btn{width:100%;margin:0}.pill.archpill{background:#e6e8eb;color:#3d4550}.archb{white-space:nowrap}.jarch summary{list-style:revert}
+.rstkd{margin-top:8px}.rstkd summary{cursor:pointer;color:var(--m);font-size:14px}.rsmv{width:auto;max-width:100%;font-size:14px;padding:5px 8px;margin-top:6px}
 .rsit .rsm{flex:1;min-width:0;overflow-wrap:anywhere}.rsit .rsx{flex:0 0 auto;border:0;background:#e8e8ea;border-radius:50%;width:32px;height:32px;font-size:14px;line-height:1;cursor:pointer;color:var(--t)}
 @media print{.tw{overflow:visible!important}.bhw{break-inside:auto}.bht tr{break-inside:avoid}#modal{display:none!important}}
 .holtag{background:#fde8e8;color:#9b1c1c;border:1px solid #f1b8b8;border-radius:6px;font-size:12px;font-weight:700;padding:2px 6px;margin:3px 0;line-height:1.25}.holtag.inl{display:inline-block;margin:0 0 0 8px;vertical-align:middle}
@@ -342,12 +348,12 @@ V.dash=()=>{const t=ymd(new Date()),ws=weekStart(new Date());const open=D.jobs.f
  return `<div class="grid"><div class="card stat"><div class="n">${open.length}</div><div class="k">Open jobs</div></div><div class="card stat"><div class="n">${today.length}</div><div class="k">Jobs today</div></div><div class="card stat"><div class="n">${wh.toFixed(1)}</div><div class="k">Hours this week</div></div><div class="card stat"><div class="n">${money(pt)}</div><div class="k">Pending quotes (${pend.length})</div></div></div>
  <div class="card"><h2>Today's jobs</h2>${jobTable(today)}</div><div class="card"><h2>On the clock now</h2>${on.length?on.map(e=>`<div>${esc(W(e.worker)?.name)} — since ${fmtDT(e.in)} ${e.job?'· '+esc(jName(J(e.job))):''}</div>`).join(''):'<span style="color:var(--m)">Nobody clocked in.</span>'}</div>
  <div class="card noprint"><button class="btn" onclick="go('quotes');editQuote()">+ New quote</button><button class="btn" onclick="go('jobs');editJob()">+ New job</button><button class="btn s" onclick="go('clock')">Time clock</button></div>`};
-function jobTable(list,day){if(!list.length)return '<span style="color:var(--m)">No jobs.</span>';return `<div class="tw jlist"><table><tr><th>Customer / job</th><th>Address</th><th>When</th><th>Workers</th><th>Status</th><th>Hours</th><th></th></tr>${list.sort((a,b)=>(a.when||'').localeCompare(b.when||'')||byJobNum(a,b)).map(j=>`<tr><td class="jd-who"><div class="jd-topline"><div class="jd-main"><b>${esc(jCust(j))}</b>${jNo(j)}${mdPill(j,day)}${tag(j)}${rdyB(j)}<br><small>${esc(j.desc)}</small></div><div class="jd-mobile-actions"><span class="pill ${j.status}">${j.status}</span><button class="btn sm s" onclick="editJob('${j.id}')">Open</button></div></div>${jcBar(j)}</td><td class="jd-addr">${esc(j.clientAddress||C(j.client)?.address||'')}</td><td class="jd-when">${esc(mdFmt(j)||fmtDT(j.when))}</td><td class="jd-crew">${wChips(j.workers)}</td><td class="jd-st"><span class="pill ${j.status}">${j.status}</span></td><td class="jd-hrs">${jobHours(j.id).toFixed(1)}h</td><td class="jd-act"><button class="btn sm s" onclick="editJob('${j.id}')">Open</button></td></tr>`).join('')}</table></div>`}
+function jobTable(list,day){if(!list.length)return '<span style="color:var(--m)">No jobs.</span>';return `<div class="tw jlist"><table><tr><th>Customer / job</th><th>Address</th><th>When</th><th>Workers</th><th>Status</th><th>Hours</th><th></th></tr>${list.sort((a,b)=>(a.when||'').localeCompare(b.when||'')||byJobNum(a,b)).map(j=>`<tr><td class="jd-who"><div class="jd-topline"><div class="jd-main"><b>${esc(jCust(j))}</b>${jNo(j)}${mdPill(j,day)}${tag(j)}${rdyB(j)}${archTag(j)}<br><small>${esc(j.desc)}</small></div><div class="jd-mobile-actions"><span class="pill ${j.status}">${j.status}</span><button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</div></div>${jcBar(j)}</td><td class="jd-addr">${esc(j.clientAddress||C(j.client)?.address||'')}</td><td class="jd-when">${esc(mdFmt(j)||fmtDT(j.when))}</td><td class="jd-crew">${wChips(j.workers)}</td><td class="jd-st"><span class="pill ${j.status}">${j.status}</span></td><td class="jd-hrs">${jobHours(j.id).toFixed(1)}h</td><td class="jd-act"><button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</td></tr>`).join('')}</table></div>`}
 let jf={status:'',worker:'',range:'all',date:'',q:''};
 V.jobs=()=>{let L=D.jobs.slice();const t=ymd(new Date()),ws=weekStart(new Date()),we=new Date(ws);we.setDate(we.getDate()+7);
- if(jf.q&&jf.q.trim())L=L.filter(j=>jobMatch(j,jf.q));if(jf.status)L=L.filter(j=>j.status==jf.status);if(jf.worker)L=L.filter(j=>j.workers.includes(jf.worker));
+ if(jf.q&&jf.q.trim())L=L.filter(j=>jobMatch(j,jf.q));if(jf.status=='__arch')L=L.filter(jArch);else{L=L.filter(j=>!jArch(j));if(jf.status)L=L.filter(j=>j.status==jf.status)}if(jf.worker)L=L.filter(j=>j.workers.includes(jf.worker));
  if(jf.range=='today')L=L.filter(j=>mdOn(j,t));if(jf.range=='week')L=L.filter(j=>mdOver(j,ymd(ws),ymd(we)));if(jf.date)L=L.filter(j=>mdOn(j,jf.date));if(jf.range=='ready')L=L.filter(jReady);
- return jSearchBox(L.length)+`<div class="card"><div class="row" style="align-items:end"><div><label>Status</label><select onchange="jf.status=this.value;render()">${opt(JS.map(s=>[s,s]),jf.status,'All')}</select></div><div><label>Worker</label><select onchange="jf.worker=this.value;render()">${opt(D.workers.map(w=>[w.id,w.name]),jf.worker,'All')}</select></div><div><label>View</label><select onchange="jf.range=this.value;render()">${opt([['all','All dates'],['today','Today'],['week','This week'],['unsched','Unscheduled'],...(isAdmin()?[['ready','Ready to invoice']]:[])],jf.range)}</select></div><div><label>Date</label><input type="date" value="${jf.date}" onchange="jf.date=this.value;render()"></div><div style="flex:0"><button class="btn" onclick="editJob()">+ Job</button></div></div></div><div class="card">${jobTable(L)}</div>`};
+ return jSearchBox(L.length)+`<div class="card"><div class="row" style="align-items:end"><div><label>Status</label><select onchange="jf.status=this.value;render()">${opt(JS.map(s=>[s,s]).concat(isAdmin()?[['__arch','Archived']]:[]),jf.status,'All')}</select></div><div><label>Worker</label><select onchange="jf.worker=this.value;render()">${opt(D.workers.map(w=>[w.id,w.name]),jf.worker,'All')}</select></div><div><label>View</label><select onchange="jf.range=this.value;render()">${opt([['all','All dates'],['today','Today'],['week','This week'],['unsched','Unscheduled'],...(isAdmin()?[['ready','Ready to invoice']]:[])],jf.range)}</select></div><div><label>Date</label><input type="date" value="${jf.date}" onchange="jf.date=this.value;render()"></div><div style="flex:0"><button class="btn" onclick="editJob()">+ Job</button></div></div></div><div class="card">${jobTable(L)}</div>`};
 function editJob(id,fromQuote){const j=id?J(id):Object.assign({id:'',num:'',client:'',desc:'',workers:[],when:'',status:'Scheduled',quote:''},fromQuote||{});
  const te=id?mergeT(D.time.filter(t=>isJobT(t)&&t.job==id)):[];
  modal(`<h2>${id?esc(jName(j))+jNo(j):'New job'}</h2>${clientPicker(j.client)}<label>Description</label><textarea id="jd" rows="2">${esc(j.desc)}</textarea>
@@ -606,8 +612,74 @@ function jobDays(L){if(!L.length){const t0=ctYmd(new Date()),hc=holJobDayList(t0
  h+=(none.length?unschedCard(none,n):'')+up.map(k=>grp(k,k==t?'Jobs scheduled for today, earliest start first.':'Jobs scheduled for this day, earliest start first.')).join('');
  return h}
 {const _vj2=V.jobs;V.jobs=()=>{const _jt=jobTable;let cap=null;jobTable=L=>{cap=L;return '<!--JOBDAYS-->'};let h;try{h=_vj2()}finally{jobTable=_jt}
- return cap?h.replace(/<div class="card"><!--JOBDAYS--><\/div>/,()=>jobDays(cap)).replace('<!--JOBDAYS-->',()=>jobDays(cap)):h}}
+ if(cap&&isAdmin()){const arc=jf.status=='__arch';if(arc){h=h.replace(/<div class="card"><!--JOBDAYS--><\/div>/,()=>archSection(cap,true)).replace('<!--JOBDAYS-->',()=>archSection(cap,true))}else{h=cap?h.replace(/<div class="card"><!--JOBDAYS--><\/div>/,()=>jobDays(cap)).replace('<!--JOBDAYS-->',()=>jobDays(cap)):h;const A=archList();if(A.length&&jf.status!='__arch')h+=archSection(A,false)}return h}
+  return cap?h.replace(/<div class="card"><!--JOBDAYS--><\/div>/,()=>jobDays(cap)).replace('<!--JOBDAYS-->',()=>jobDays(cap)):h}}
 
+
+
+/* Archived jobs: collapsed section at the bottom of Jobs (owners/managers), and the Archived status filter shows it open */
+const archList=()=>{let L=(D.jobs||[]).filter(jArch);if(jf.q&&jf.q.trim())L=L.filter(j=>jobMatch(j,jf.q));if(jf.worker)L=L.filter(j=>(j.workers||[]).includes(jf.worker));return L.sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')))};
+function archSection(L,open){if(!L.length)return `<details class="card jarch" open><summary style="font-weight:600">Archived <span class="pill" style="margin-left:6px">0 jobs</span></summary><div style="color:var(--m);margin-top:8px">No archived jobs${jf.q&&jf.q.trim()?' match this search':''}.</div></details>`;
+ return `<details class="card jarch"${open?' open':''}><summary data-tip="Jobs you archived after checking the invoice in QuickBooks. Tap to show or hide." style="cursor:pointer;font-weight:600">Archived <span class="pill" style="margin-left:6px">${L.length} job${L.length==1?'':'s'}</span></summary><div style="margin-top:8px">${jobTable(L)}</div></details>`}
+
+/* ===== LP-28: customer info on the job form / job detail (owners + managers). Edits go to the linked client record (clients, mirrored to clientDetails), never a loose copy. ===== */
+const JC_F=[['jc_p','phone','Phone','tel'],['jc_a','address','Address','text'],['jc_e','email','Email','email'],['jc_g','gate','Gate / door / lockbox code','text']];
+function jcCur(){const s=$('#cl');return s&&s.value&&s.value!=='__new'?C(s.value):null}
+function jcFields(c,isNew){c=c||{};
+ return `${isNew?`<div><label for="jc_n">Customer name</label><input id="jc_n" autocomplete="off"></div>`:''}
+ <div class="row"><div><label for="jc_p">Phone</label><input id="jc_p" type="tel" value="${esc(fmtPhone(c.phone))}"></div><div><label for="jc_e">Email</label><input id="jc_e" type="email" autocapitalize="off" autocomplete="off" value="${esc(c.email||'')}"></div></div>
+ <div><label for="jc_a">Address</label><input id="jc_a" value="${esc(c.address||'')}"></div>
+ <div class="row"><div><label for="jc_g">Gate / door / lockbox code</label><input id="jc_g" value="${esc(c.gate||'')}"></div></div>
+ <div><label for="jc_nt">Customer notes</label><textarea id="jc_nt" rows="2" placeholder="Dogs in the yard, call before coming, parking…">${esc(c.notes||'')}</textarea></div>`}
+function jcBlock(j){const c=j&&j.client?C(j.client):null,isNew=!j||!j.client;
+ const links=c?jcLinks(c,j):'';
+ return `<details class="jcust" id="jcust"${isNew?' open':''}><summary>Customer info${c?'':' (new customer)'}</summary><div class="jcustb">${links}<div id="jcfields">${c?jcFields(c,false):(j&&j.id?`<p style="color:var(--m);font-size:14px">This job has no customer linked. Pick one above, or choose "+ New client…" to add one.</p>`:jcFields({},true))}</div><small style="color:var(--m);display:block;margin-top:6px">Saved to the customer in Sales › Clients when you tap Save.</small></div></details>`}
+function jcLinks(c,j){const a=jobAddr(j)||c.address||'';const L=[];
+ if(c.phone)L.push(`<a class="btn sm s" href="tel:${telD(c.phone)}">Call ${esc(fmtPhone(c.phone))}</a>`);
+ if(a)L.push(`<a class="btn sm s" href="https://maps.apple.com/?daddr=${encodeURIComponent(a)}" target="_blank" rel="noopener">Open address in Maps</a>`);
+ if(c.email)L.push(`<a class="btn sm s" href="mailto:${esc(c.email)}">Email</a>`);
+ return L.length?`<div class="jclinks">${L.join('')}</div>`:''}
+function jcSelChange(){const s=$('#cl'),box=$('#jcfields');if(!s||!box)return;const nc=$('#nc');
+ if(s.value==='__new'){if(nc)nc.style.display='none';box.innerHTML=jcFields({},true);const d=$('#jcust');if(d)d.open=true}
+ else{box.innerHTML=s.value?jcFields(C(s.value),false):'<p style="color:var(--m);font-size:14px">Pick a customer above, or choose "+ New client…".</p>'}}
+function jcApply(c){if(!c)return;const g=id=>{const e=document.getElementById(id);return e?e.value:null};
+ const p=g('jc_p'),a=g('jc_a');if(p!=null)c.phone=p.trim();if(a!=null)c.address=a.trim();
+ ['jc_e','email','jc_g','gate','jc_nt','notes'].reduce((x,v,i,arr)=>{if(i%2===0){const val=g(v);if(val!=null)cliPut(c,arr[i+1],val)}return x},0)}
+{const _ej=editJob;editJob=function(id,fq){const r=_ej(id,fq);if(isTech()||isBilling())return r;
+ const top=document.querySelector('#modal > .modal:not(.md-under)');if(!top||top.querySelector('#jcust'))return r;
+ const sel=top.querySelector('#cl');if(!sel)return r;
+ const j=id?J(id):(fq||null);
+ const anchor=sel.closest('.row')||sel;anchor.insertAdjacentHTML('afterend',jcBlock(j));
+ const prev=sel.getAttribute('onchange')||'';sel.setAttribute('onchange',prev+';jcSelChange()');
+ if(!id&&!(fq&&fq.client)){const nc=top.querySelector('#nc');if(nc)nc.style.display='none'}
+ return r}}
+{const _sj=saveJob;saveJob=function(id){if(isTech()||isBilling()||!document.getElementById('jcfields'))return _sj(id);
+ const sel=$('#cl');if(!sel)return _sj(id);
+ if(sel.value==='__new'){const n=($('#jc_n')||{}).value;const nc=$('#ncn');if(nc&&n!=null)nc.value=n.trim()}
+ const before=new Set((D.clients||[]).map(c=>c.id));const wasNew=sel.value==='__new',selId=sel.value;
+ const vals={};['jc_p','jc_a','jc_e','jc_g','jc_nt'].forEach(k=>{const e=document.getElementById(k);if(e)vals[k]=e.value});
+ const r=_sj(id);
+ let cid=selId;if(wasNew){const added=(D.clients||[]).filter(c=>!before.has(c.id));cid=added.length?added[added.length-1].id:''}
+ const c=cid&&C(cid);
+ if(c&&Object.keys(vals).length){if('jc_p' in vals)c.phone=vals.jc_p.trim();if('jc_a' in vals)c.address=vals.jc_a.trim();
+  if('jc_e' in vals)cliPut(c,'email',vals.jc_e);if('jc_g' in vals)cliPut(c,'gate',vals.jc_g);if('jc_nt' in vals)cliPut(c,'notes',vals.jc_nt);save()}
+ return r}}
+
+/* ===== LP-28: Sales › Clients sorted A to Z by name, with a search bar (name, phone, address, email) ===== */
+let cliQ='';
+const cliSort=(a,b)=>String(a.name||'').trim().localeCompare(String(b.name||'').trim(),undefined,{sensitivity:'base',numeric:true});
+const cliMatch=(c,q)=>{q=String(q||'').trim().toLowerCase();if(!q)return true;const qd=q.replace(/\D/g,'');
+ return [c.name,c.phone,c.address,c.email,c.contact2,c.phone2].some(v=>String(v||'').toLowerCase().includes(q))||(qd.length>=3&&[c.phone,c.phone2].some(v=>String(v||'').replace(/\D/g,'').includes(qd)))};
+function cliSearch(el){cliQ=el.value;const a=el.selectionStart;render();const e=$('#cliq');if(e){e.focus();try{e.setSelectionRange(a,a)}catch(x){}}}
+
+{const _r=render;render=function(){const r=_r();try{if(tab==='clients'&&isAdmin())cliDomSort()}catch(e){console.warn(e)}return r}}
+function cliDomSort(){const tb=document.querySelector('#app .tw table');if(!tb)return;const rows=[...tb.querySelectorAll('tr')].filter(r=>r.querySelector('input'));
+ const name=r=>{const i=r.querySelector('td input');return i?i.value:''};
+ const q=cliQ;rows.sort((a,b)=>String(name(a)).trim().localeCompare(String(name(b)).trim(),undefined,{sensitivity:'base',numeric:true}));
+ rows.forEach(r=>{tb.appendChild(r);const id=null});
+ // filter: match against the row's inputs + details isn't in row; use client lookup by name is ambiguous. Use data attribute added below.
+ rows.forEach(r=>{const m=/C\('([^']+)'\)/.exec((r.querySelector('td input')||{}).getAttribute?r.querySelector('td input').getAttribute('onchange')||'':'');const c=m&&typeof C==='function'?C(m[1]):null;const ins=[...r.querySelectorAll('input')].map(i=>i.value);if(c)ins.push(c.email||'',c.contact2||'',c.phone2||'');const txt=ins.join(' ').toLowerCase();const qd=q.replace(/\D/g,'');const ok=!q.trim()||txt.includes(q.trim().toLowerCase())||(qd.length>=3&&ins.some(v=>v.replace(/\D/g,'').includes(qd)));r.style.display=ok?'':'none'});
+ let em=tb.parentElement.querySelector('.clinone');if(em)em.remove();if(q.trim()&&rows.length&&rows.every(r=>r.style.display==='none')){tb.insertAdjacentHTML('afterend','<p class="clinone" style="color:var(--m)">No clients match.</p>')}}
 
 /* ---------- dashboard ---------- */
 {const _vd=V.dash;V.dash=()=>{if(isTech())return techDash();const L=D.invoices.filter(i=>invStatus(i)!='Paid'&&invStatus(i)!='Draft');const out=L.reduce((s,i)=>s+invT(i).bal,0),ov=L.filter(i=>invStatus(i)=='Overdue');
@@ -1504,14 +1576,14 @@ function jobAddrHTML(j){const a=jobAddr(j),own=isAdmin()&&j&&j.id&&C(j.client);
 function jobAddrEdit(jid){const j=J(jid),c=j&&C(j.client);if(!c)return;const v=prompt('Service address for '+(c.name||'this customer')+':',jobAddr(j));if(v===null)return;const a=v.trim();
  if(j.address)j.address=a;else c.address=a;D.jobs.filter(x=>x.client==c.id&&!x.address).forEach(x=>x.clientAddress=a);save();document.querySelectorAll('#modal .jaddr').forEach(e=>e.outerHTML=jobAddrHTML(j))}
 {const _ej=editJob;editJob=function(id,fq){_ej(id,fq);if(!id||isTech()||!$('#modal').innerHTML||$('#modal .jaddr'))return;const j=J(id);if(!j)return;const h=$('#modal h2');if(!h)return;
- const c=C(j.client);h.insertAdjacentHTML('afterend',`<div class="card jacard" style="margin:0 0 10px"><b style="font-size:17px">${esc(noSample(c?.name||j.clientName||'—'))}</b>${jobAddrHTML(j)}</div>`)}}
+ const c=C(j.client);h.insertAdjacentHTML('afterend',`<div class="card jacard" style="margin:0 0 10px"><b style="font-size:17px">${esc(noSample(c?.name||j.clientName||'—'))}</b>${c&&c.phone?`<div class="jphone" style="margin-top:4px"><a href="tel:${telD(c.phone)}">${esc(fmtPhone(c.phone))}</a></div>`:''}${jobAddrHTML(j)}</div>`)}}
 </script>
 <script>
 /* ===================== Unscheduled jobs ===================== */
 const UNS_DONE=['Completed','Invoiced','Paid','Cancelled'];
 function isUnsched(j){return !(j.when&&/^\d{4}-\d\d-\d\d/.test(j.when))&&!UNS_DONE.includes(j.status)}
 function unschedCard(L,n){const own=isAdmin();
- return `<div class="card jday juns" style="border-left:4px solid #E0A100"><h2 style="margin:0 0 4px" data-tip="Open jobs with no date yet. ${own?'Tap Schedule to give one a day, time and worker.':'Your boss will set a day for these.'}">Unscheduled${n(L)}</h2><small style="color:var(--m)">Jobs saved without a date. ${own?'Tap 📅 Schedule to set a day and worker.':''}</small>${L.map(j=>`<div class="junc" style="border-top:1px solid #eee;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0;flex:1 1 200px"><b>${esc(jCust(j))}</b>${jNo(j)} ${tag(j)} <span class="pill ${j.status}">${j.status}</span><br><small>${esc(j.desc||'')}</small><div style="margin-top:4px">${(j.workers||[]).filter(w=>W(w)).length?wChips(j.workers.filter(w=>W(w))):'<small style="color:var(--m)">No worker yet</small>'}</div></div><div style="display:flex;gap:6px;flex:0 0 auto">${own?`<button class="btn sm g" data-tip="Set a day, time and worker" onclick="jobSched('${j.id}')">📅 Schedule</button>`:''}<button class="btn sm s" onclick="editJob('${j.id}')">Open</button></div></div>`).join('')}</div>`}
+ return `<div class="card jday juns" style="border-left:4px solid #E0A100"><h2 style="margin:0 0 4px" data-tip="Open jobs with no date yet. ${own?'Tap Schedule to give one a day, time and worker.':'Your boss will set a day for these.'}">Unscheduled${n(L)}</h2><small style="color:var(--m)">Jobs saved without a date. ${own?'Tap 📅 Schedule to set a day and worker.':''}</small>${L.map(j=>`<div class="junc" style="border-top:1px solid #eee;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0;flex:1 1 200px"><b>${esc(jCust(j))}</b>${jNo(j)} ${tag(j)} <span class="pill ${j.status}">${j.status}</span><br><small>${esc(j.desc||'')}</small><div style="margin-top:4px">${(j.workers||[]).filter(w=>W(w)).length?wChips(j.workers.filter(w=>W(w))):'<small style="color:var(--m)">No worker yet</small>'}</div></div><div style="display:flex;gap:6px;flex:0 0 auto">${own?`<button class="btn sm g" data-tip="Set a day, time and worker" onclick="jobSched('${j.id}')">📅 Schedule</button>`:''}<button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</div></div>`).join('')}</div>`}
 function jobSched(id){const j=J(id);if(!j||!isAdmin())return;const d=new Date();d.setDate(d.getDate()+1);const def=j.when||ctYmd(d)+'T08:00';
  modal(`<h2>Schedule ${esc(jName(j))}</h2><div style="margin-bottom:8px">${cname(j.client)}<br><small>${esc(j.desc||'')}</small></div><label>Day and time</label><input id="sjw" type="datetime-local" value="${def}">
  <label>Worker(s)</label><div>${D.workers.map(w=>`<label style="display:inline-flex;gap:4px;margin:4px 12px 4px 0;color:var(--t);font-size:14px"><input type="checkbox" style="width:auto" class="sjwk" value="${w.id}" ${(j.workers||[]).includes(w.id)?'checked':''}>${wChip(w.id)}</label>`).join('')}</div>
@@ -1739,14 +1811,29 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)todoCheck(
 <script>
 /* ===== Finish job (techs + owners). Reuses the existing "Completed" status = finished, ready to invoice.
    Records finishedBy/finishedByName/finishedAt; stops the tapper's own open job timer on this job. Push: functions "completed" alert. ===== */
-const jReady=j=>j&&j.status=='Completed'&&!(j.invoice&&typeof IV=='function'&&IV(j.invoice));
+/* ===== Jobs: Archive finished jobs (owners + managers). The job keeps status "Completed" and gets archived:true + archivedBy / archivedByName / archivedAt,
+   so hours, time entries, reports, billing and the existing invoice flow see exactly the same job as before. Only the Jobs-tab lists and the "Ready to invoice" prompts skip archived jobs. ===== */
+const jArch=j=>!!(j&&j.archived&&j.status=='Completed');
+function archAsk(id){if(!isAdmin())return;const j=J(id);if(!j||j.status!='Completed'||j.archived)return;
+ modal(`<div class="archdlg"><h2 style="margin:0 0 8px">Verify invoice</h2><p style="margin:0 0 6px">Verify the invoice has been created in QuickBooks before archiving this job.</p><p style="margin:0 0 14px;color:var(--m);font-size:14px"><b>${esc(jName(j))}</b></p>
+ <div class="archbtns"><button class="btn" onclick="archiveJob('${j.id}')">Invoice is in QuickBooks, archive</button><button class="btn s" onclick="modal()">Cancel</button></div></div>`)}
+function archiveJob(id){if(!isAdmin())return;const j=J(id);if(!j||j.status!='Completed'||j.archived)return;const now=new Date().toISOString();
+ j.archived=true;j.archivedBy=ME();j.archivedByName=(typeof phName=='function'?phName():ME());j.archivedAt=now;j.archiveLog=(j.archiveLog||[]).concat([{a:'archive',by:ME(),at:now}]).slice(-20);
+ modal();save();render();if(typeof cpNote=='function')cpNote('Job archived.')}
+function unarchiveJob(id){if(!isAdmin())return;const j=J(id);if(!j||!j.archived)return;const now=new Date().toISOString();
+ ['archived','archivedBy','archivedByName','archivedAt'].forEach(k=>delete j[k]);j.archiveLog=(j.archiveLog||[]).concat([{a:'unarchive',by:ME(),at:now}]).slice(-20);
+ save();render();if(typeof cpNote=='function')cpNote('Job moved back to Completed.')}
+const archBtn=(j,sm)=>isAdmin()&&j&&j.status=='Completed'&&!j.archived?`<button class="btn ${sm?'sm ':''}s archb" onclick="archAsk('${j.id}')">Archive</button>`:'';
+const unarchBtn=(j,sm)=>isAdmin()&&jArch(j)?`<button class="btn ${sm?'sm ':''}s archb" onclick="unarchiveJob('${j.id}')">Unarchive</button>`:'';
+const archTag=j=>jArch(j)?' <span class="pill archpill">Archived</span>':'';
+const jReady=j=>j&&j.status=='Completed'&&!j.archived&&!(j.invoice&&typeof IV=='function'&&IV(j.invoice));
 const jCanFinish=j=>j&&['Scheduled','In Progress'].includes(j.status)&&(isAdmin()||(isTech()&&(j.techEmails||[]).map(e=>String(e).toLowerCase()).includes(ME())));
 function reopenJob(id){const j=J(id);if(!j||!isAdmin()||j.status!='Completed')return;if(!confirm('Reopen '+jName(j)+'? It goes back to In Progress.'))return;
- j.status='In Progress';j.reopenedBy=ME();j.reopenedAt=new Date().toISOString();save();modal();render();cpNote(jName(j)+' reopened.')}
+ ['archived','archivedBy','archivedByName','archivedAt'].forEach(k=>delete j[k]);j.status='In Progress';j.reopenedBy=ME();j.reopenedAt=new Date().toISOString();save();modal();render();cpNote(jName(j)+' reopened.')}
 function finBar(j){if(!j||isBilling())return '';
  if(jCanFinish(j))return `<div class="finbar"><button class="btn finbtn" onclick="finishJob('${j.id}')">✅ Finish job</button><small>Tap when the work is done.</small></div>`;
  if(j.status=='Completed'){const by=j.finishedByName?` by ${esc(j.finishedByName)}`:'',at=j.finishedAt?` · ${esc(fmtDT(j.finishedAt))}`:'';
-  return `<div class="finbar done"><b>✅ Finished${by}</b><small>${at}</small>${isAdmin()?`${jReady(j)?' <span class="pill rdy">Ready to invoice</span>':''}<div style="margin-top:6px">${jReady(j)&&typeof invFromJob=='function'?`<button class="btn sm" onclick="modalClear();invFromJob('${j.id}')">Create invoice</button> `:''}<button class="btn sm s" onclick="reopenJob('${j.id}')">Reopen job</button></div>`:''}</div>`}
+  return `<div class="finbar done"><b>✅ Finished${by}</b>${at?`<small>${at}</small>`:''}${isAdmin()?`${j.archived?` <span class="pill archpill">Archived</span>${j.archivedByName||j.archivedAt?`<small style="display:block">Archived${j.archivedByName?' by '+esc(j.archivedByName):''}${j.archivedAt?' · '+esc(fmtDT(j.archivedAt)):''}</small>`:''}`:jReady(j)?' <span class="pill rdy">Ready to invoice</span>':''}<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${jReady(j)&&typeof invFromJob=='function'?`<button class="btn sm" onclick="modalClear();invFromJob('${j.id}')">Create invoice</button> `:''}<button class="btn sm s" onclick="reopenJob('${j.id}')">Reopen job</button>${archBtn(j,true)}${unarchBtn(j,true)}</div>`:''}</div>`}
  return ''}
 {const _ej=editJob;editJob=function(id,fq){const r=_ej(id,fq);if(id)finInsert(id);return r}}
 {const _tj=techJob;techJob=function(id){const r=_tj(id);finInsert(id);return r}}
@@ -1805,7 +1892,7 @@ function fcSubmit(){if(!FC||fcMissing().length)return;const j=J(FC.id);if(!jCanF
  const c=[rs.length&&rs.length+' to restock',FC.ro.length&&FC.ro.length+' to order'].filter(Boolean).join(', ');FC=null;
  save();modalClear();render();cpNote('✅ '+jName(j)+' finished'+(open?' · timer stopped':'')+(c?' · '+c:'')+'.')}
 /* Finish bar goes at the very bottom of the job sheet */
-function finInsert(id){const j=J(id),m=document.querySelector('#modal .modal > div');if(!j||!m||document.querySelector('#modal .finbar'))return;m.insertAdjacentHTML('beforeend',finBar(j))}
+function finInsert(id){const j=J(id),top=document.querySelector('#modal > .modal:not(.md-under)'),m=top&&top.querySelector(':scope > div');if(!j||!m||top.querySelector('.finbar'))return;m.insertAdjacentHTML('beforeend',finBar(j))}
 /* ===== Owners: Restock list (Jobs › Restock), check off as the truck is restocked ===== */
 const rsOpenN=()=>(D.jobs||[]).reduce((n,j)=>n+(j.restock||[]).filter(r=>!r.done).length,0);
 function canRs(){return isAdmin()||(isTech()&&!!window.userRestock)} /* Restock screen: owners, managers, and crew members with the Restock switch (Team > Logins) */
@@ -1845,9 +1932,39 @@ function rsTruckCrew(){const L=(D.rtruck||[]).filter(r=>r.jobId&&r.text),by={};L
  const G=a=>`<div class="card ordg"><div class="ordjh"><b>${a[0].jobNum?'Job '+esc(a[0].jobNum):'Job'}</b></div>${a.map(row).join('')}</div>`;
  return `<div class="card"><h2 style="margin:0">🔧 Restock the truck</h2><small style="color:var(--m)">Parts the crew used from truck stock, from the Finish job checklist. Tick each one when it's replaced.</small></div>`
   +(open.length?open.map(G).join(''):'<div class="card" style="color:var(--m)">Nothing to restock right now.</div>')+(dn.length?`<details class="card"><summary>Restocked (${dn.length} job${dn.length>1?'s':''})</summary>${dn.map(G).join('')}</details>`:'')}
+/* ===== Truck restock by person: Colt, Mark, Jakoeby, Dalton (+ Other) ===== */
+const TRUCKS=[['colt','Colt'],['mark','Mark'],['jakoeby','Jakoeby'],['dalton','Dalton']];
+const TK_EMAIL={'cdbonser@gmail.com':'colt','thecentralplumber@gmail.com':'mark'};
+const TK_FALLBACK={colt:'#2E7D32',mark:'#37474F',jakoeby:'#C62828',dalton:'#1565C0',other:'#8a8f98'};
+function tkColor(k){const w=(D.workers||[]).find(x=>k!='other'&&tkOf(x.name)==k);const c=w&&w.color;return typeof c=='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:TK_FALLBACK[k]||TK_FALLBACK.other}
+function tkOf(n){const f=String(n||'').trim().toLowerCase().split(/\s+/)[0];return TRUCKS.some(t=>t[0]==f)?f:''};
+function tkPerson(email,name){email=String(email||'').toLowerCase();if(TK_EMAIL[email])return TK_EMAIL[email];
+ const u=(D.users||[]).find(x=>String(x.id||x.email||'').toLowerCase()==email);if(u){const w=u.workerId&&W(u.workerId);const k=tkOf(w&&w.name)||tkOf(u.name);if(k)return k}return tkOf(name)}
+/* Whose truck did these parts come out of?  1) a truck an owner/manager moved the line to,
+   2) the person who finished the job and listed the parts, if they were on the job's crew (or the job has no crew),
+   3) otherwise, if the job had exactly one person on it, that person (e.g. an owner finished a tech's job),
+   4) otherwise the person who listed them, 5) otherwise "Other". */
+function tkFor(j,r){const x=r&&r.truck;if(x&&(x=='other'||TRUCKS.some(t=>t[0]==x)))return x;
+ const who=tkPerson(r.by,r.byName),ids=(j&&j.workers)||[],crew=ids.map(id=>tkOf((W(id)||{}).name)).filter(Boolean);
+ if(who&&(!ids.length||crew.includes(who)))return who;
+ if(ids.length===1&&crew.length===1)return crew[0];
+ return who||'other'}
+function rsMove(jid,rid,k){if(!isAdmin())return;const j=J(jid),r=j&&(j.restock||[]).find(x=>x.id==rid);if(!r)return;
+ if(k==='__auto')delete r.truck;else if(k==='other'||TRUCKS.some(t=>t[0]==k))r.truck=k;else return;save();render()}
+function rsTruckView(){const adm=isAdmin(),q=adm&&jf.q&&jf.q.trim()?jf.q:'';let L;
+ if(adm)L=(D.jobs||[]).filter(j=>!q||jobMatch(j,q)).flatMap(j=>(j.restock||[]).filter(r=>r&&r.id&&r.text).map(r=>({jid:j.id,num:j.num||'',rid:r.id,text:r.text,qty:r.qty,byName:r.byName,at:r.at,done:!!r.done,doneAt:r.doneAt,truck:tkFor(j,r),manual:!!r.truck})));
+ else L=(D.rtruck||[]).filter(r=>r.jobId&&r.text).map(r=>({jid:r.jobId,num:r.jobNum||'',rid:r.rid,text:r.text,qty:r.qty,byName:r.byName,at:r.at,done:!!r.done,doneAt:r.doneAt,truck:(r.truck=='other'||TRUCKS.some(t=>t[0]==r.truck))?r.truck:'other'}));
+ const opt=(x)=>TRUCKS.map(t=>`<option value="${t[0]}">${esc(t[1])}'s truck</option>`).join('')+'<option value="other">Other</option>';
+ const row=x=>`<div class="rsit${x.done?' done':''}"><input type="checkbox" aria-label="Restocked" ${x.done?'checked':''} onchange="rsTick('${esc(x.jid)}','${esc(x.rid)}',this.checked)"><span class="rsm"><b>${esc(x.qty||1)}×</b> ${esc(x.text)}<br><small>${adm?`<a href="#" onclick="editJob('${esc(x.jid)}');return false">${x.num?'Job '+esc(x.num):'Job'}</a>`:(x.num?'Job '+esc(x.num):'Job')} · ${esc(x.byName||'')}${x.at?' · '+esc(fmtDT(x.at)):''}${x.done&&x.doneAt?' · restocked '+esc(fmtDT(x.doneAt)):''}</small>${adm?`<br><select class="rsmv" aria-label="Move to another truck" onchange="if(this.value)rsMove('${esc(x.jid)}','${esc(x.rid)}',this.value)"><option value="">Move to…</option>${opt()}${x.manual?'<option value="__auto">Back to automatic</option>':''}</select>`:''}</span></div>`;
+ const secs=TRUCKS.map(t=>[t[0],t[1]+"'s truck"]).concat([['other','Other / not sure whose']]);
+ const out=secs.map(([k,title])=>{const a=L.filter(x=>x.truck==k),op=a.filter(x=>!x.done).sort((x,y)=>String(x.at).localeCompare(String(y.at))),dn=a.filter(x=>x.done).sort((x,y)=>String(y.doneAt||'').localeCompare(String(x.doneAt||'')));
+  if(k=='other'&&!a.length)return '';
+  return `<div class="card rstk tk-${k}" style="--tk:${tkColor(k)}"><div class="rstkh"><span class="tkdot" aria-hidden="true"></span><h3>${esc(title)}</h3>${op.length?`<span class="ordbdg">${op.length} to restock</span>`:'<span class="rstkok">Stocked</span>'}</div>`
+   +(op.length?op.map(row).join(''):'')+(dn.length?`<details class="rstkd"><summary>Restocked (${dn.length})</summary>${dn.map(row).join('')}</details>`:'')+`</div>`}).join('');
+ return (adm?jSearchBox(new Set(L.map(x=>x.jid)).size):'')+`<div class="card"><h2 style="margin:0">Restock the trucks</h2><small style="color:var(--m)">Parts each person used from their truck stock, from the Finish job checklist. Tick each one when it's replaced.${adm?' Wrong truck? Use "Move to…" on the line.':''}</small></div>`+out}
 {const _vr=V.restock;V.restock=()=>{if(!canRs())return '';if(!RS_SEC.some(x=>x[0]==rsSec))rsSec='truck';
  const seg=`<div class="seg rsseg noprint">${RS_SEC.map(([k,l])=>{const n=rsOpenFor(k);return `<button class="${k==rsSec?'on':''}" onclick="rsGo('${k}')">${l}${n?` (${n})`:''}</button>`}).join('')}</div>`;
- return seg+(rsSec=='truck'?(isAdmin()?_vr():rsTruckCrew()):rsListView(rsSec))}}
+ return seg+(rsSec=='truck'?rsTruckView():rsListView(rsSec))}}
 {const _js=GROUPS.jobs.subs;GROUPS.jobs.subs=()=>{const a=_js();if(!canRs())return a;const n=rsOpenFor('truck')+rsListOpen();return a.concat([['restock','Restock'+(n?' ('+n+')':'')]])}}
 
 /* ---------- Parts used (Jobs → Parts used, every staff login; billing never loads it) ----------
@@ -2660,7 +2777,7 @@ async function start(){
   /* Truck restock mirror: one small doc per restock line (job number, part, qty, done). Lets a crew member who has the Restock switch
      see and tick the truck list WITHOUT being able to read any job. Owner/manager apps write it from job.restock and read ticks back. */
   const rtItemTs=r=>String(r.ts||r.doneAt||r.at||'');
-  const rtDerive=D=>{const m={};(D.jobs||[]).forEach(j=>(j.restock||[]).forEach(r=>{if(!r||!r.id||!String(r.text||'').trim())return;m[j.id+'_'+r.id]={jobId:j.id,jobNum:String(j.num||''),rid:String(r.id),text:String(r.text).slice(0,200),qty:(+r.qty>0?Math.min(+r.qty,10000):1),byName:String(r.byName||'').slice(0,80),at:String(r.at||''),done:!!r.done,doneBy:r.done?String(r.doneBy||''):'',doneAt:r.done?String(r.doneAt||''):'',ts:rtItemTs(r)}}));return m};
+  const rtDerive=D=>{const m={};(D.jobs||[]).forEach(j=>(j.restock||[]).forEach(r=>{if(!r||!r.id||!String(r.text||'').trim())return;m[j.id+'_'+r.id]={jobId:j.id,jobNum:String(j.num||''),truck:tkFor(j,r),rid:String(r.id),text:String(r.text).slice(0,200),qty:(+r.qty>0?Math.min(+r.qty,10000):1),byName:String(r.byName||'').slice(0,80),at:String(r.at||''),done:!!r.done,doneBy:r.done?String(r.doneBy||''):'',doneAt:r.done?String(r.doneAt||''):'',ts:rtItemTs(r)}}));return m};
   async function rtCommit(ops){try{for(let i=0;i<ops.length;i+=400){const wb=F.writeBatch(db);ops.slice(i,i+400).forEach(([t,r,v])=>t=='set'?wb.set(r,v):wb.delete(r));await wb.commit()}return true}catch(e){console.warn('restockTruck sync',e);return false}}
   function rtSoon(){if(role!=='owner'&&role!=='manager')return;clearTimeout(rtSoon.t);rtSoon.t=setTimeout(rtSync,500)}
   async function rtSync(){if((role!=='owner'&&role!=='manager')||!ready||!last.rt||rtSync.b)return;if(rtSync.fail&&Date.now()-rtSync.fail<300000)return;rtSync.b=1;
@@ -2841,4 +2958,10 @@ async function start(){
     }catch(e){console.warn(e);if(e.code=='permission-denied'){showLogin('This account ('+u.email+') is not allowed to access company data.');A.signOut(auth)}else showLogin('Error: '+nice(e))}
   });
 }
+
+{const _vcl=V.clients;V.clients=function(){let h=_vcl.apply(this,arguments);if(!isAdmin())return h;
+ const bar=`<div class="card clisearch"><label for="cliq" style="font-weight:600">Search clients</label><input type="search" id="cliq" autocomplete="off" placeholder="Name, phone, address or email" value="${esc(cliQ)}" oninput="cliSearch(this)"></div>`;
+ h=h.replace('<div class="card"><div class="tw"><table><tr><th>Name</th><th>Phone</th>',bar+'<div class="card"><div class="tw"><table><tr><th>Name</th><th>Phone</th>');
+ return h}}
+
 </script></body></html>
