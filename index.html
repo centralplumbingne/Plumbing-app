@@ -190,6 +190,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   .jlist .jd-hrs{font-variant-numeric:tabular-nums}
   .jlist .jd-main small{display:block;font-weight:400;color:var(--m);margin-top:2px}
 }
+.ckseg{margin:8px 0}.ckadd,.ckedit{margin:6px 0 8px}.ckadd>label,.ckedit>label{display:block;font-weight:600;margin-bottom:4px}.ckradio{display:flex;gap:8px;flex-wrap:wrap}.ckopt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--l);border-radius:8px;padding:8px 12px;cursor:pointer;margin:0}.ckopt input{width:auto;margin:0}.ckopt:has(input:checked){border-color:var(--b);background:#eef4fb;font-weight:600}.cktag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;background:#eef4fb;color:#1d4e89;border:1px solid #c9dcf2;vertical-align:middle;white-space:nowrap}
 </style></head><body>
 <header><h1 id="cname"><img src="logo-mono-white.png" alt="" class="hlogo">Central Plumbing</h1><span style="font-size:12px;opacity:.8" id="today"></span><span id="syncst"></span><button class="btn s sm noprint" id="signout" style="display:none">Sign out</button></header>
 <div class="auth" id="auth"><div><div style="text-align:center;margin-bottom:12px"><img src="logo.png" alt="Central Plumbing" style="width:190px;max-width:70%"></div><div id="authbody"><p style="color:var(--m)">Loading…</p></div></div></div>
@@ -348,7 +349,7 @@ V.dash=()=>{const t=ymd(new Date()),ws=weekStart(new Date());const open=D.jobs.f
  return `<div class="grid"><div class="card stat"><div class="n">${open.length}</div><div class="k">Open jobs</div></div><div class="card stat"><div class="n">${today.length}</div><div class="k">Jobs today</div></div><div class="card stat"><div class="n">${wh.toFixed(1)}</div><div class="k">Hours this week</div></div><div class="card stat"><div class="n">${money(pt)}</div><div class="k">Pending quotes (${pend.length})</div></div></div>
  <div class="card"><h2>Today's jobs</h2>${jobTable(today)}</div><div class="card"><h2>On the clock now</h2>${on.length?on.map(e=>`<div>${esc(W(e.worker)?.name)} — since ${fmtDT(e.in)} ${e.job?'· '+esc(jName(J(e.job))):''}</div>`).join(''):'<span style="color:var(--m)">Nobody clocked in.</span>'}</div>
  <div class="card noprint"><button class="btn" onclick="go('quotes');editQuote()">+ New quote</button><button class="btn" onclick="go('jobs');editJob()">+ New job</button><button class="btn s" onclick="go('clock')">Time clock</button></div>`};
-function jobTable(list,day){if(!list.length)return '<span style="color:var(--m)">No jobs.</span>';return `<div class="tw jlist"><table><tr><th>Customer / job</th><th>Address</th><th>When</th><th>Workers</th><th>Status</th><th>Hours</th><th></th></tr>${list.sort((a,b)=>(a.when||'').localeCompare(b.when||'')||byJobNum(a,b)).map(j=>`<tr><td class="jd-who"><div class="jd-topline"><div class="jd-main"><b>${esc(jCust(j))}</b>${jNo(j)}${mdPill(j,day)}${tag(j)}${rdyB(j)}${archTag(j)}<br><small>${esc(j.desc)}</small></div><div class="jd-mobile-actions"><span class="pill ${j.status}">${j.status}</span><button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</div></div>${jcBar(j)}</td><td class="jd-addr">${esc(j.clientAddress||C(j.client)?.address||'')}</td><td class="jd-when">${esc(mdFmt(j)||fmtDT(j.when))}</td><td class="jd-crew">${wChips(j.workers)}</td><td class="jd-st"><span class="pill ${j.status}">${j.status}</span></td><td class="jd-hrs">${jobHours(j.id).toFixed(1)}h</td><td class="jd-act"><button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</td></tr>`).join('')}</table></div>`}
+function jobTable(list,day){if(!list.length)return '<span style="color:var(--m)">No jobs.</span>';return `<div class="tw jlist"><table><tr><th>Customer / job</th><th>Address</th><th>When</th><th>Workers</th><th>Status</th><th>Hours</th><th></th></tr>${list.sort((a,b)=>(a.when||'').localeCompare(b.when||'')||byJobNum(a,b)).map(j=>`<tr><td class="jd-who"><div class="jd-topline"><div class="jd-main"><b>${esc(jCust(j))}</b>${ckJobTag(j)}${jNo(j)}${mdPill(j,day)}${tag(j)}${rdyB(j)}${archTag(j)}<br><small>${esc(j.desc)}</small></div><div class="jd-mobile-actions"><span class="pill ${j.status}">${j.status}</span><button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</div></div>${jcBar(j)}</td><td class="jd-addr">${esc(j.clientAddress||C(j.client)?.address||'')}</td><td class="jd-when">${esc(mdFmt(j)||fmtDT(j.when))}</td><td class="jd-crew">${wChips(j.workers)}</td><td class="jd-st"><span class="pill ${j.status}">${j.status}</span></td><td class="jd-hrs">${jobHours(j.id).toFixed(1)}h</td><td class="jd-act"><button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</td></tr>`).join('')}</table></div>`}
 let jf={status:'',worker:'',range:'all',date:'',q:''};
 V.jobs=()=>{let L=D.jobs.slice();const t=ymd(new Date()),ws=weekStart(new Date()),we=new Date(ws);we.setDate(we.getDate()+7);
  if(jf.q&&jf.q.trim())L=L.filter(j=>jobMatch(j,jf.q));if(jf.status=='__arch')L=L.filter(jArch);else{L=L.filter(j=>!jArch(j));if(jf.status)L=L.filter(j=>j.status==jf.status)}if(jf.worker)L=L.filter(j=>j.workers.includes(jf.worker));
@@ -796,7 +797,7 @@ function stopRec(id){if(!confirm('Stop this series? Future scheduled jobs from i
 /* ---------- calendar ---------- */
 let cal={v:'month',d:'',w:''};
 const calJobs=(a,b)=>D.jobs.filter(j=>mdOver(j,a,b)&&(!cal.w||(j.workers||[]).includes(cal.w))).sort((x,y)=>x.when.localeCompare(y.when));
-function chip(j,day){const col=wColor((j.workers||[])[0]);return `<div class="chip" ${isAdmin()?`draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${j.id}')"`:''} onclick="event.stopPropagation();calTap('${j.id}')" style="border-left-color:${col};background:${col}1a"><span class="wdots">${wChips(j.workers,1)}</span><b>${new Date(j.when).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</b> ${jobClient(j)}${jNo(j)}${mdPill(j,day)}<br><small>${esc((j.desc||'').slice(0,40))}</small>${jcBar(j)}</div>`};
+function chip(j,day){const col=wColor((j.workers||[])[0]);return `<div class="chip" ${isAdmin()?`draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${j.id}')"`:''} onclick="event.stopPropagation();calTap('${j.id}')" style="border-left-color:${col};background:${col}1a"><span class="wdots">${wChips(j.workers,1)}</span><b>${new Date(j.when).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</b> ${jobClient(j)}${ckJobTag(j)}${jNo(j)}${mdPill(j,day)}<br><small>${esc((j.desc||'').slice(0,40))}</small>${jcBar(j)}</div>`};
 const dropAttr=(day,h)=>`data-day="${day}" `+(isAdmin()?`ondragover="event.preventDefault();this.classList.add('dov')" ondragleave="this.classList.remove('dov')" ondrop="event.preventDefault();this.classList.remove('dov');calMove(event.dataTransfer.getData('text/plain'),'${day}',${h==null?'null':h})"`:'');
 V.cal=()=>{if(!cal.d)cal.d=tod();const d=cal.d;let a,b,body='',title;
  if(cal.v=='day'){a=d;b=addDays(d,1);title=new Date(d+'T00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});const L=calJobs(a,b);
@@ -904,7 +905,7 @@ function quickSched(day,h){const un=D.jobs.filter(j=>!j.when&&!['Paid','Invoiced
  const s=$('#qsj');if(s.tagName=='SELECT')s.onchange=()=>{$('#qsnew').style.display=s.value?'none':'';const j=J(s.value);if(j)document.querySelectorAll('.qsw').forEach(c=>c.checked=(j.workers||[]).includes(c.value))}}
 function saveQuick(day){const ws=[...document.querySelectorAll('.qsw:checked')].map(x=>x.value),when=day+'T'+($('#qst').value||'08:00');let j=J($('#qsj').value);
  if(!j){const cl=pickClient();if(!cl)return;j={id:uid(),num:nextJobNum(),client:cl,desc:$('#qsd').value,workers:[],when:'',status:'Scheduled',quote:''};D.jobs.push(j)}j.when=when;if(ws.length)j.workers=ws;save();modal();render()}
-function unschedPanel(){if(!isAdmin())return '';const un=D.jobs.filter(j=>!j.when&&!['Paid','Invoiced'].includes(j.status));return `<div class="card noprint"><h2 style="font-size:15px">Unscheduled (${un.length}) <small style="color:var(--m);font-weight:400">drag onto a day, or tap a day to schedule</small></h2><div class="unsch">${un.map(j=>`<div class="chip" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${j.id}')" onclick="calTap('${j.id}')"><b>${jobClient(j)}</b>${jNo(j)}<br><small>${esc((j.desc||'').slice(0,40))}</small></div>`).join('')||'<small style="color:var(--m)">Nothing waiting.</small>'}</div></div>`}
+function unschedPanel(){if(!isAdmin())return '';const un=D.jobs.filter(j=>!j.when&&!['Paid','Invoiced'].includes(j.status));return `<div class="card noprint"><h2 style="font-size:15px">Unscheduled (${un.length}) <small style="color:var(--m);font-weight:400">drag onto a day, or tap a day to schedule</small></h2><div class="unsch">${un.map(j=>`<div class="chip" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${j.id}')" onclick="calTap('${j.id}')"><b>${jobClient(j)}</b>${ckJobTag(j)}${jNo(j)}<br><small>${esc((j.desc||'').slice(0,40))}</small></div>`).join('')||'<small style="color:var(--m)">Nothing waiting.</small>'}</div></div>`}
 function weekText(wid,a){const w=W(wid);const L=D.jobs.filter(j=>(j.workers||[]).includes(wid)&&mdOver(j,a,addDays(a,7))).sort((x,y)=>x.when.localeCompare(y.when));const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
  return `${D.settings.company} schedule for ${w?w.name:''} (week of ${new Date(a+'T00:00').toLocaleDateString([],{month:'short',day:'numeric'})}):\n`+(L.map(j=>{const d=new Date(j.when);const c=C(j.client)||{};return `• ${d.toLocaleDateString([],{weekday:'long'})} the ${ord(d.getDate())}, ${fmtT(d)}: ${c.name||j.clientName||''}${(c.address||j.clientAddress)?' — '+(c.address||j.clientAddress):''}${j.desc?' ('+j.desc+')':''}`}).join('\n')||'No jobs scheduled.')}
 async function sendSched(wid,a){const t=weekText(wid,a);try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name=='AbortError')return}location.href='sms:?&body='+encodeURIComponent(t)}
@@ -1583,7 +1584,7 @@ function jobAddrEdit(jid){const j=J(jid),c=j&&C(j.client);if(!c)return;const v=p
 const UNS_DONE=['Completed','Invoiced','Paid','Cancelled'];
 function isUnsched(j){return !(j.when&&/^\d{4}-\d\d-\d\d/.test(j.when))&&!UNS_DONE.includes(j.status)}
 function unschedCard(L,n){const own=isAdmin();
- return `<div class="card jday juns" style="border-left:4px solid #E0A100"><h2 style="margin:0 0 4px" data-tip="Open jobs with no date yet. ${own?'Tap Schedule to give one a day, time and worker.':'Your boss will set a day for these.'}">Unscheduled${n(L)}</h2><small style="color:var(--m)">Jobs saved without a date. ${own?'Tap 📅 Schedule to set a day and worker.':''}</small>${L.map(j=>`<div class="junc" style="border-top:1px solid #eee;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0;flex:1 1 200px"><b>${esc(jCust(j))}</b>${jNo(j)} ${tag(j)} <span class="pill ${j.status}">${j.status}</span><br><small>${esc(j.desc||'')}</small><div style="margin-top:4px">${(j.workers||[]).filter(w=>W(w)).length?wChips(j.workers.filter(w=>W(w))):'<small style="color:var(--m)">No worker yet</small>'}</div></div><div style="display:flex;gap:6px;flex:0 0 auto">${own?`<button class="btn sm g" data-tip="Set a day, time and worker" onclick="jobSched('${j.id}')">📅 Schedule</button>`:''}<button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</div></div>`).join('')}</div>`}
+ return `<div class="card jday juns" style="border-left:4px solid #E0A100"><h2 style="margin:0 0 4px" data-tip="Open jobs with no date yet. ${own?'Tap Schedule to give one a day, time and worker.':'Your boss will set a day for these.'}">Unscheduled${n(L)}</h2><small style="color:var(--m)">Jobs saved without a date. ${own?'Tap 📅 Schedule to set a day and worker.':''}</small>${L.map(j=>`<div class="junc" style="border-top:1px solid #eee;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0;flex:1 1 200px"><b>${esc(jCust(j))}</b>${ckJobTag(j)}${jNo(j)} ${tag(j)} <span class="pill ${j.status}">${j.status}</span><br><small>${esc(j.desc||'')}</small><div style="margin-top:4px">${(j.workers||[]).filter(w=>W(w)).length?wChips(j.workers.filter(w=>W(w))):'<small style="color:var(--m)">No worker yet</small>'}</div></div><div style="display:flex;gap:6px;flex:0 0 auto">${own?`<button class="btn sm g" data-tip="Set a day, time and worker" onclick="jobSched('${j.id}')">📅 Schedule</button>`:''}<button class="btn sm s" onclick="editJob('${j.id}')">Open</button>${archBtn(j,true)}${unarchBtn(j,true)}</div></div>`).join('')}</div>`}
 function jobSched(id){const j=J(id);if(!j||!isAdmin())return;const d=new Date();d.setDate(d.getDate()+1);const def=j.when||ctYmd(d)+'T08:00';
  modal(`<h2>Schedule ${esc(jName(j))}</h2><div style="margin-bottom:8px">${cname(j.client)}<br><small>${esc(j.desc||'')}</small></div><label>Day and time</label><input id="sjw" type="datetime-local" value="${def}">
  <label>Worker(s)</label><div>${D.workers.map(w=>`<label style="display:inline-flex;gap:4px;margin:4px 12px 4px 0;color:var(--t);font-size:14px"><input type="checkbox" style="width:auto" class="sjwk" value="${w.id}" ${(j.workers||[]).includes(w.id)?'checked':''}>${wChip(w.id)}</label>`).join('')}</div>
@@ -2663,7 +2664,7 @@ Object.assign(TIPS,{'☕ Lunch / break':'Pause your hours for lunch or a break. 
    Techs read companies/main/clientDetails: a copy of the customer list written by the owner and manager apps with an
    explicit list of fields (name, phone, address, email, second contact, gate code, notes). No costs, prices or pay.
    Techs never write it. If the crew needs to add something they use the job's existing Customer notes. */
-const CD_KEYS=['id','name','phone','address','email','contact2','phone2','gate','notes'];
+const CD_KEYS=['id','name','phone','address','email','contact2','phone2','gate','notes','kind'];
 window.cdOne=c=>{const o={};CD_KEYS.forEach(k=>{const v=c&&c[k];if(v!=null&&String(v).trim()!=='')o[k]=String(v).slice(0,k==='notes'?4000:300)});if(!o.id&&c&&c.id)o.id=String(c.id);return o};
 const cdList=()=>{const m=new Map();const add=c=>{if(c&&c.id&&!m.has(c.id))m.set(c.id,cdOne(c))};if(isAdmin())(D.clients||[]).forEach(add);else (window.cpClientDetails||[]).forEach(add); /* the crew only ever reads the whitelisted copy */return [...m.values()].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')))};
 const cdGet=id=>cdList().find(c=>c.id===id)||null;
@@ -2696,6 +2697,63 @@ function brkRow(L,days){const per=days.map(d=>L.filter(t=>t.brk&&t.out&&ymd(t.ou
  const cell=a=>a.length?a.map(x=>x.b.stale?'<span class="brkw">⚠ no return</span>':x.b.open?'on lunch':x.b.mins+' min').join(', '):'';
  const tot=per.flat().filter(x=>!x.b.stale&&!x.b.open).reduce((s,x)=>s+x.b.mins,0);
  return `<tr class="tslun"><th data-tip="Unpaid lunch / break time between clock-outs. It is not in Day (paid) or in billable hours.">☕ Lunch (unpaid)</th>${days.map((d,i)=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${cell(per[i])}</td>`).join('')}<td data-d="Total">${tot?brkDur(tot):''}</td></tr>`}
+
+
+/* ===== LP-29 (revised): client "kind": 'customer' (default) or 'site' (job site). Owners + managers choose it. ===== */
+const ckKind=c=>(c&&c.kind==='site')?'site':'customer';
+const ckLabel=k=>k==='site'?'Job site':'Customer';
+const ckSeg=(cur,fn,cls,sing)=>`<div class="seg ckseg ${cls||''}" role="tablist"><button type="button" class="${cur==='site'?'':'on'}" onclick="${fn}('customer')">${sing?'Customer':'Customers'}</button><button type="button" class="${cur==='site'?'on':''}" onclick="${fn}('site')">${sing?'Job site':'Job sites'}</button></div>`;
+const ckRadios=(name,cur)=>`<div class="ckradio" role="radiogroup" aria-label="Customer or job site"><label class="ckopt"><input type="radio" name="${name}" value="customer" ${cur==='site'?'':'checked'}> Customer</label><label class="ckopt"><input type="radio" name="${name}" value="site" ${cur==='site'?'checked':''}> Job site</label></div>`;
+const ckPicked=name=>{const r=document.querySelector(`input[name="${name}"]:checked`);return r&&r.value==='site'?'site':'customer'};
+const ckSetKind=(c,k)=>{if(!c)return;if(k==='site')c.kind='site';else delete c.kind};
+/* Sales › Clients: remembered switch */
+let cliKind=(()=>{try{return localStorage.getItem('cp-cli-kind')==='site'?'site':'customer'}catch(e){return 'customer'}})();
+function cliKindSet(k){cliKind=k==='site'?'site':'customer';try{localStorage.setItem('cp-cli-kind',cliKind)}catch(e){}render()}
+{const _vck=V.clients;V.clients=function(){let h=_vck.apply(this,arguments);if(!isAdmin())return h;
+ const add=`<div class="ckadd"><label>This is a</label>${ckRadios('ck_new','customer')}</div>`;
+ h=h.replace('<div class="row" style="align-items:end"><div><label>Name</label><input id="cn">',add+'<div class="row" style="align-items:end"><div><label>Name</label><input id="cn">');
+ const sw=ckSeg(cliKind,'cliKindSet','cklist');
+ const i=h.indexOf('<div class="card"><div class="tw"><table><tr><th>Name</th>');
+ if(i>=0)h=h.slice(0,i)+sw+h.slice(i);
+ return h}}
+{const _ack=addClient;addClient=function(){const k=ckPicked('ck_new');const before=new Set((D.clients||[]).map(c=>c.id));const r=_ack.apply(this,arguments);
+ const added=(D.clients||[]).filter(c=>!before.has(c.id));if(added.length){ckSetKind(added[added.length-1],k);save();render()}return r}}
+{const _cek=cliEdit;cliEdit=function(id){const r=_cek(id);const c=C(id);if(!c||!isAdmin())return r;
+ const top=document.querySelector('#modal > .modal:not(.md-under)');if(!top||top.querySelector('.ckedit'))return r;
+ const h2=top.querySelector('h2');if(h2)h2.insertAdjacentHTML('afterend',`<div class="ckedit"><label>This is a</label>${ckRadios('ck_edit',ckKind(c))}</div>`);return r}}
+{const _csk=cliSave;cliSave=function(id){const has=!!document.querySelector('input[name="ck_edit"]');const k=ckPicked('ck_edit');const r=_csk(id);if(has){ckSetKind(C(id),k);save();render()}return r}}
+/* filter the Clients list by the switch (runs after the A-Z sort + search) */
+{const _cds=cliDomSort;cliDomSort=function(){_cds();const tb=document.querySelector('#app .tw table');if(!tb)return;
+ const rows=[...tb.querySelectorAll('tr')].filter(r=>r.querySelector('input'));let shown=0;
+ rows.forEach(r=>{const m=/C\('([^']+)'\)/.exec(r.querySelector('td input')?.getAttribute('onchange')||'');const c=m&&C(m[1]);
+  if(c&&ckKind(c)!==cliKind)r.style.display='none';
+  const td=r.querySelector('td');if(td&&c&&ckKind(c)==='site'&&!td.querySelector('.cktag'))td.insertAdjacentHTML('beforeend','<span class="cktag">Job site</span>');
+  if(r.style.display!=='none')shown++});
+ const none=tb.parentElement.querySelector('.clinone');
+ if(!shown&&rows.length){const msg=cliQ.trim()?'No '+(cliKind==='site'?'job sites':'customers')+' match.':'No '+(cliKind==='site'?'job sites':'customers')+' yet.';if(none)none.textContent=msg;else tb.insertAdjacentHTML('afterend',`<p class="clinone" style="color:var(--m)">${msg}</p>`)}}}
+
+/* Job form: Customer | Job site switch above the Client dropdown */
+let jkSel='customer';
+function jkSet(k){jkSel=k==='site'?'site':'customer';jkApply()}
+function jkApply(){const sel=$('#cl');if(!sel)return;const cur=sel.value;
+ [...sel.options].forEach(o=>{if(!o.value||o.value==='__new')return;const c=C(o.value);const hide=ckKind(c)!==jkSel&&o.value!==cur;o.hidden=hide;o.disabled=hide});
+ const nw=sel.querySelector('option[value="__new"]');if(nw)nw.textContent=jkSel==='site'?'+ New job site…':'+ New client…';
+ const sw=document.querySelector('#modal #jkseg');if(sw)[...sw.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',(i===1)===(jkSel==='site')));
+ const nl=$('#jc_n');if(nl){const lab=nl.closest('div')?.querySelector('label');if(lab&&lab.childNodes[0])lab.childNodes[0].nodeValue=jkSel==='site'?'Job site name':'Customer name'}
+ const d=$('#jcust summary');if(d&&(!sel.value||sel.value==='__new'))d.textContent=jkSel==='site'?'Job site info (new job site)':'Customer info (new customer)';}
+{const _ejk=editJob;editJob=function(id,fq){const r=_ejk(id,fq);if(isTech()||isBilling())return r;
+ const top=document.querySelector('#modal > .modal:not(.md-under)');const sel=top&&top.querySelector('#cl');if(!sel||top.querySelector('#jkseg'))return r;
+ const j=id?J(id):(fq||null);const c=j&&j.client?C(j.client):null;jkSel=c&&ckKind(c)==='site'?'site':'customer';
+ const row=sel.closest('.row')||sel;row.insertAdjacentHTML('beforebegin',`<div id="jkseg">${ckSeg(jkSel,'jkSet','jkform',true)}</div>`);
+ jkApply();return r}}
+{const _sjk=saveJob;saveJob=function(id){const sel=$('#cl');const isNew=sel&&sel.value==='__new'&&!!document.querySelector('#modal #jkseg');const k=jkSel;
+ const before=new Set((D.clients||[]).map(c=>c.id));const r=_sjk(id);
+ if(isNew){const added=(D.clients||[]).filter(c=>!before.has(c.id));if(added.length){ckSetKind(added[added.length-1],k);save();render()}}
+ return r}}
+/* small "Job site" tag on job cards */
+const ckJobIsSite=j=>{if(!j)return false;const c=j.client&&typeof C==='function'?C(j.client):null;if(c)return ckKind(c)==='site';const d=j.client&&typeof cdGet==='function'?cdGet(j.client):null;return !!(d&&d.kind==='site')};
+const ckJobTag=j=>ckJobIsSite(j)?'<span class="cktag">Job site</span>':'';
+
 
 </script>
 <script type="module">
@@ -2963,5 +3021,7 @@ async function start(){
  const bar=`<div class="card clisearch"><label for="cliq" style="font-weight:600">Search clients</label><input type="search" id="cliq" autocomplete="off" placeholder="Name, phone, address or email" value="${esc(cliQ)}" oninput="cliSearch(this)"></div>`;
  h=h.replace('<div class="card"><div class="tw"><table><tr><th>Name</th><th>Phone</th>',bar+'<div class="card"><div class="tw"><table><tr><th>Name</th><th>Phone</th>');
  return h}}
+
+
 
 </script></body></html>
