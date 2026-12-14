@@ -360,7 +360,7 @@ function editJob(id,fromQuote){const j=id?J(id):Object.assign({id:'',num:'',clie
  modal(`<h2>${id?esc(jName(j))+jNo(j):'New job'}</h2>${clientPicker(j.client)}<label>Description</label><textarea id="jd" rows="2">${esc(j.desc)}</textarea>
  <div class="row"><div><label>Scheduled</label><input id="jw" type="datetime-local" value="${j.when||''}"><small style="color:var(--m);display:block;margin-top:3px">Leave blank = Unscheduled. <a href="#" onclick="event.preventDefault();$('#jw').value=''" data-tip="Clear the date so this job goes to the Unscheduled list">Clear date</a></small></div><div><label>Status</label><select id="js">${opt(JS.map(s=>[s,s]),j.status)}</select></div><div><label>Linked quote</label><select id="jq">${opt(D.quotes.map(q=>[q.id,q.num+' · '+(C(q.client)?.name||'')]),j.quote,'None')}</select></div></div>
  <label>Assigned workers</label><div>${D.workers.map(w=>`<label style="display:inline-flex;gap:4px;margin-right:12px;color:var(--t);font-size:14px"><input type="checkbox" style="width:auto" class="jwk" value="${w.id}" ${j.workers.includes(w.id)?'checked':''}>${wChip(w.id)}</label>`).join('')||'<i>Add workers first</i>'}</div>
- ${id?`<h3 style="font-size:15px">Hours logged: ${jobHours(id).toFixed(2)} · Labor cost ${money(te.reduce((s,t)=>s+hrs(t)*(W(t.worker)?.rate||0),0))}</h3><div class="tw"><table>${te.map(t=>`<tr><td>${esc(W(t.worker)?.name)}</td><td>${fmtDT(t.in)} – ${t.out?fmtDT(t.out):'<b class="on-clock">on clock</b>'}${tPartsNote(t)}</td><td>${hrs(t).toFixed(2)}${hx(hrsX(t))}h</td></tr>`).join('')}</table></div>`:''}
+ ${id?`<h3 style="font-size:15px">Hours logged: ${jobHours(id).toFixed(2)} · Labor cost ${money(te.reduce((s,t)=>s+hrs(t)*(W(t.worker)?.rate||0),0))}</h3><div class="tw"><table>${te.filter(t=>!tlNew(t.in)).map(t=>`<tr><td>${esc(W(t.worker)?.name)}</td><td>${fmtDT(t.in)} – ${t.out?fmtDT(t.out):'<b class="on-clock">on clock</b>'}${tPartsNote(t)}</td><td>${hrs(t).toFixed(2)}${hx(hrsX(t))}h</td></tr>`).join('')}</table></div>${tlJobDetail(id)}`:''}
  <div style="margin-top:14px"><button class="btn" onclick="saveJob('${id||''}')">Save</button>${j.quote?`<button class="btn s" onclick="modalClear();viewQuote('${j.quote}')">View quote</button>`:''}${id?`<button class="btn d" onclick="if(confirm('Delete job?')){D.jobs=D.jobs.filter(x=>x.id!='${id}');save();modal();render()}">Delete</button>`:''}<button class="btn s" onclick="modal()">Cancel</button></div>`)}
 const CLSORT=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 function clientPicker(sel){return `<div class="row"><div><label>Client</label><select id="cl" onchange="document.getElementById('nc').style.display=this.value=='__new'?'flex':'none'"><option value="" hidden ${sel?'':'selected'}>— choose —</option><option value="__new">+ New client…</option>${opt(D.clients.map(c=>[c.id,c.name]).sort((a,b)=>CLSORT.compare(String(a[1]||'').trim(),String(b[1]||'').trim())),sel)}</select></div></div><div id="nc" class="row" style="display:none"><div><label>Name</label><input id="ncn"></div><div><label>Phone</label><input id="ncp" type="tel"></div><div><label>Address</label><input id="nca"></div></div>`}
@@ -409,7 +409,7 @@ V.sheets=()=>{if(!sw.week)sw.week=ymd(weekStart(new Date()));const ws=new Date(s
  <tr><th data-tip="Clocked in for the day. This is what payroll uses.">Day (paid)</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}"><b>${dh(d).toFixed(2)}</b>${hz(dhx(d))}</td>`).join('')}<td data-d="Total"><b>${tot.toFixed(2)}</b>${hz(sx(L))}</td></tr>
  <tr><th data-tip="Time on a job clock. This is what you can bill the customer.">Job (billable)</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${jh(d).toFixed(2)}${hz(jhx(d))}${jn(d)}</td>`).join('')}<td data-d="Total"><b>${jt.toFixed(2)}</b>${hz(sx(JL))}</td></tr>
  <tr class="tsun"><th data-tip="Day hours not on any job: driving, shop time, supply runs.">Not on a job</th>${days.map(d=>`<td data-d="${d.toLocaleDateString([],{weekday:'short'})}">${Math.max(0,dh(d)-jh(d)).toFixed(2)}</td>`).join('')}<td data-d="Total"><b>${Math.max(0,tot-jt).toFixed(2)}</b></td></tr>${brkRow(L,days)}</table></div>
- <div style="margin:10px 0;font-size:15px"><b>Total hours: ${tot.toFixed(2)}</b>${hz(sx(L))} · Billable: <b>${jt.toFixed(2)}</b> · <b>Labor cost: ${money(tot*w.rate)}</b></div><details><summary style="cursor:pointer;color:var(--b)">Entries (${A.length})</summary>${timeTable(A)}<button class="btn sm s noprint" onclick="editTime(null,'${w.id}')">+ Add entry</button></details></div>`}).join('')||'<div class="card">No workers yet.</div>'}`};
+ <div style="margin:10px 0;font-size:15px"><b>Total hours: ${tot.toFixed(2)}</b>${hz(sx(L))} · Billable: <b>${jt.toFixed(2)}</b> · <b>Labor cost: ${money(tot*w.rate)}</b></div>${tlWeekHTML(w.id,A,{edit:1})}${tlEntriesDetails(A,w.id)}</div>`}).join('')||'<div class="card">No workers yet.</div>'}`};
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}
 function exportHoursCSV(){const ws=new Date(sw.week+'T00:00'),we=new Date(ws);we.setDate(we.getDate()+7);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
  const rows=[['Worker','Type','Date','Clock In','Clock Out','Hours (rounded 0.25)','Exact h:mm','Customer / job','Job #']];mergeT(D.time.filter(t=>(!sw.worker||t.worker==sw.worker)&&new Date(t.in)>=ws&&new Date(t.in)<we).sort((a,b)=>a.in.localeCompare(b.in))).forEach(t=>{const w=W(t.worker)||{},j=J(t.job);
@@ -1398,7 +1398,7 @@ function dayClockCard(){const own=isAdmin(),me=myWorkerId();let ws=own?D.workers
 {const _r=render;render=function(){try{jcMigrate()}catch(e){}return _r()}}
 {const _r2=render;render=function(){_tjOn++;_tj=null;try{return _r2()}finally{if(!--_tjOn)_tj=null}}}
 {const _vc=V.cal;V.cal=()=>dayClockCard()+_vc()}
-V.clock=()=>dayClockCard()+`<div class="card"><h2>Recent entries</h2>${timeTable(D.time.filter(t=>isAdmin()||t.worker==myWorkerId()).sort((a,b)=>b.in.localeCompare(a.in)).slice(0,20))}<button class="btn s" onclick="editTime()">+ Manual entry</button></div>`;
+V.clock=()=>dayClockCard()+`<div class="card"><h2>Recent entries</h2>${tlRecent(D.time.filter(t=>isAdmin()||t.worker==myWorkerId()).sort((a,b)=>b.in.localeCompare(a.in)).slice(0,20))}<button class="btn s" onclick="editTime()">+ Manual entry</button></div>`;
 techDash=function(){const me=myWorkerId(),t=tod(),mine=D.jobs.filter(j=>(j.workers||[]).includes(me)||isTech());const today=mine.filter(j=>mdOn(j,t)),up=mine.filter(j=>mdStart(j)>t&&j.status!='Paid').sort((a,b)=>a.when.localeCompare(b.when)).slice(0,10);
  return `<div class="card"><h2 style="margin:0">Hi${W(me)?', '+esc(noSample(W(me).name)):''} 👋</h2></div>${dayClockCard()}<div class="card"><h2>My jobs today</h2>${jobTable(today)}</div><div class="card"><h2>Upcoming</h2>${jobTable(up)}</div>`};
 /* Crew clock is prepended on Home last (see dash clock wrap) so it stays at the top for owners and managers. Techs already have it at the top of their Home. */
@@ -1494,11 +1494,11 @@ const bhT=iso=>iso?new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2
 const bhD=iso=>new Date(iso).toLocaleDateString([],{weekday:'short',month:'numeric',day:'numeric'});
 V.bhours=()=>{const {ws,E}=bhData();const sum=(L,f)=>L.reduce((s,t)=>s+f(t),0);
  const jobs={};mergeT(E.filter(isJobT)).forEach(t=>{const k=t.job||'';(jobs[k]=jobs[k]||{h:0,x:0,by:{}});jobs[k].h+=hrs(t);jobs[k].x+=hrsX(t);jobs[k].by[t.worker]=(jobs[k].by[t.worker]||0)+hrs(t)});
- const cards=ws.map(w=>{const A=E.filter(t=>t.worker==w.id);if(!A.length&&!bh.worker)return '';const Dl=A.filter(isDayT),Jl=mergeT(A.filter(isJobT));
+ const cards=ws.map(w=>{const A=E.filter(t=>t.worker==w.id);if(!A.length&&!bh.worker)return '';const Dl=A.filter(isDayT),Jl=mergeT(A.filter(isJobT)),Dlo=Dl.filter(t=>!tlNew(t.in)),Jlo=Jl.filter(t=>!tlNew(t.in));
   return `<div class="card bhw"><h2>${wChip(w.id)||wEsc(w.name)}</h2>
   <div class="bhtot"><div><span>Day (paid)</span><b>${sum(Dl,hrs).toFixed(2)}</b>${hx(sum(Dl,hrsX))}</div><div><span>On jobs</span><b>${sum(Jl,hrs).toFixed(2)}</b>${hx(sum(Jl,hrsX))}</div></div>
-  ${Dl.length?`<h3>Day clock</h3><div class="tw"><table class="bht"><tr><th>Date</th><th>In</th><th>Out</th><th class="r">Hours</th></tr>${Dl.map(t=>`<tr><td>${bhD(t.in)}</td><td>${bhT(t.in)}</td><td>${bhT(t.out)}${brkNote(t)}</td><td class="r"><b>${hrs(t).toFixed(2)}</b>${hx(hrsX(t))}</td></tr>`).join('')}</table></div>`:'<p class="bhnone">No day clock time.</p>'}
-  ${Jl.length?`<h3>Job clock</h3><div class="tw"><table class="bht"><tr><th>Date</th><th>Job</th><th>Start–Stop</th><th class="r">Hours</th></tr>${Jl.map(t=>{const j=bhJob(t.job);return `<tr><td>${bhD(t.in)}</td><td><b>${wEsc(j.num)}</b><br><small>${wEsc(j.cust)}</small></td><td>${bhT(t.in)}–${bhT(t.out)}${tPartsNote(t)}</td><td class="r"><b>${hrs(t).toFixed(2)}</b>${hx(hrsX(t))}</td></tr>`}).join('')}</table></div>`:''}</div>`}).join('');
+  ${tlWeekHTML(w.id,A,{})}${Dlo.length?`<h3>Day clock</h3><div class="tw"><table class="bht"><tr><th>Date</th><th>In</th><th>Out</th><th class="r">Hours</th></tr>${Dlo.map(t=>`<tr><td>${bhD(t.in)}</td><td>${bhT(t.in)}</td><td>${bhT(t.out)}${brkNote(t)}</td><td class="r"><b>${hrs(t).toFixed(2)}</b>${hx(hrsX(t))}</td></tr>`).join('')}</table></div>`:(Dl.length?'':'<p class="bhnone">No day clock time.</p>')}
+  ${Jlo.length?`<h3>Job clock</h3><div class="tw"><table class="bht"><tr><th>Date</th><th>Job</th><th>Start–Stop</th><th class="r">Hours</th></tr>${Jlo.map(t=>{const j=bhJob(t.job);return `<tr><td>${bhD(t.in)}</td><td><b>${wEsc(j.num)}</b><br><small>${wEsc(j.cust)}</small></td><td>${bhT(t.in)}–${bhT(t.out)}${tPartsNote(t)}</td><td class="r"><b>${hrs(t).toFixed(2)}</b>${hx(hrsX(t))}</td></tr>`}).join('')}</table></div>`:''}</div>`}).join('');
  const jk=Object.keys(jobs).sort((a,b)=>bhJob(a).num.localeCompare(bhJob(b).num));
  return `<div class="card noprint"><h2>Hours <small style="font-weight:400;color:var(--m)">· view only</small></h2><div class="row" style="align-items:end"><div><label>Worker</label><select onchange="bh.worker=this.value;render()">${opt(D.workers.map(w=>[w.id,w.name]),bh.worker,'All workers')}</select></div><div><label>From</label><input type="date" value="${bh.from}" onchange="bh.from=this.value;render()"></div><div><label>To</label><input type="date" value="${bh.to}" onchange="bh.to=this.value;render()"></div></div>
  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px"><button class="btn s sm" onclick="bhWeek(-1)">◀ Week</button><button class="btn s sm" onclick="bhWeek(1)">Week ▶</button><button class="btn sm" onclick="bhCSV()">Export CSV</button><button class="btn s sm" onclick="bhPrint()">🖨 Print</button></div>
@@ -2756,6 +2756,69 @@ const ckJobTag=j=>ckJobIsSite(j)?'<span class="cktag">Job site</span>':'';
 
 
 </script>
+
+<script>
+/* ===== LP-30: clock timeline. From Dec 14, 2026 (Central) on, a worker's day is shown as one 24-hour timeline
+   (0800-1200 · Lunch · 1230-1630) with job hours listed separately underneath. Days before that keep the old display.
+   Display only: nothing stored is changed, moved or rewritten. ===== */
+const TL_FROM='2026-12-14',TL_TZ='America/Chicago';
+const _tlf=new Intl.DateTimeFormat('en-CA',{timeZone:TL_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function tlParts(iso){const o={};_tlf.formatToParts(new Date(iso)).forEach(p=>o[p.type]=p.value);if(o.hour==='24')o.hour='00';return o}
+const tlDay=iso=>{if(!iso)return '';const p=tlParts(iso);return p.year+'-'+p.month+'-'+p.day};
+const tlHM=iso=>{const p=tlParts(iso);return p.hour+p.minute};
+const tlNew=iso=>!!iso&&tlDay(iso)>=TL_FROM;
+const tlByIn=(a,b)=>String(a.in).localeCompare(String(b.in));
+const tlLabel=day=>new Date(day+'T12:00:00Z').toLocaleDateString([],{timeZone:'UTC',weekday:'short',month:'numeric',day:'numeric'});
+/* one worker's day clock as a single line */
+function tlDayLine(E){const P=[];
+ E.forEach(t=>{const last=P[P.length-1];
+  if(last&&last.b&&new Date(t.in)-new Date(last.b)<=60000){last.b=t.out||null;last.brk=!!t.brk}else P.push({a:t.in,b:t.out||null,brk:!!t.brk})});
+ let lunch=-1;for(let i=0;i<P.length-1;i++){const hm=+tlHM(P[i].b);if(hm>=1000&&hm<1400){lunch=i;break}}
+ if(lunch<0)for(let i=0;i<P.length-1;i++){if(P[i].brk){lunch=i;break}}
+ let out=P.map((p,i)=>tlHM(p.a)+'–'+(p.b?tlHM(p.b):'now')+(i<P.length-1?' · '+(i===lunch?'Lunch':'Break')+' · ':'')).join('');
+ const L=P[P.length-1];if(L&&L.b&&L.brk)out+=tlDay(L.b)===tlDay(new Date().toISOString())?' · On lunch':' · Lunch (no return)';
+ return out}
+function tlSegs(E){return E.map(t=>tlHM(t.in)+'–'+(t.out?tlHM(t.out):'now')).join(' · ')}
+/* one worker, one day: day clock line + total, then job hours with their own heading */
+function tlDayBlock(w,day,A,o){o=o||{};
+ const E=A.filter(t=>t.worker==w&&t.in&&tlDay(t.in)==day).sort(tlByIn);if(!E.length)return '';
+ const dayE=E.filter(isDayT),jobE=E.filter(t=>isJobT(t)&&t.job),sx=a=>a.reduce((s,t)=>s+Math.max(0,hrsX(t)),0);
+ let h=`<div class="tlday" data-day="${day}"><div class="tlhd">${o.who?(wChip(w)||esc(W(w)?.name||''))+' ':''}<b>${esc(tlLabel(day))}</b></div>`;
+ if(dayE.length){const tot=dayE.reduce((s,t)=>s+hrs(t),0);
+  h+=`<div class="tlsec">Day clock</div><div class="tlrow"><span class="tlseg">${tlDayLine(dayE)}</span><span class="tltot">Day total <b>${tot.toFixed(2)}</b> h${hx(sx(dayE))}</span></div>`}
+ if(jobE.length){const M=new Map();jobE.forEach(t=>{if(!M.has(t.job))M.set(t.job,[]);M.get(t.job).push(t)});
+  h+='<div class="tlsec">Job hours</div>'+[...M.entries()].map(([jid,L])=>{const j=J(jid),nm=j?jName(j):'(job removed)',g=mergeT(L),tot=g.reduce((s,t)=>s+hrs(t),0);
+   return `<div class="tlrow"><span class="tlseg"><b class="tljn">${esc(nm)}</b>: ${tlSegs(L)}</span><span class="tltot">Job total <b>${tot.toFixed(2)}</b> h${hx(g.reduce((s,t)=>s+Math.max(0,hrsX(t)),0))}</span></div>`}).join('')}
+ if(o.edit)h+=`<details class="tled noprint"><summary>Edit entries</summary>${timeTable(E)}</details>`;
+ return h+'</div>'}
+/* a worker's new days within a list of their entries */
+function tlWeekHTML(w,A,o){const days=[...new Set(A.filter(t=>tlNew(t.in)).map(t=>tlDay(t.in)))].sort();if(!days.length)return '';
+ return `<div class="tlwk">${days.map(d=>tlDayBlock(w,d,A,o)).join('')}</div>`}
+/* the Entries list under a worker's week: unchanged when the week has no new days */
+function tlEntriesDetails(A,wid){const hasNew=A.some(t=>tlNew(t.in)),Ao=hasNew?A.filter(t=>!tlNew(t.in)):A;
+ if(hasNew&&!Ao.length)return `<button class="btn sm s noprint" onclick="editTime(null,'${wid}')">+ Add entry</button>`;
+ return `<details><summary style="cursor:pointer;color:var(--b)">Entries (${Ao.length})</summary>${timeTable(Ao)}<button class="btn sm s noprint" onclick="editTime(null,'${wid}')">+ Add entry</button></details>`}
+/* Time clock tab, Recent entries */
+function tlRecent(list){if(!list.some(t=>tlNew(t.in)))return timeTable(list);
+ const all=D.time.filter(t=>isAdmin()||t.worker==myWorkerId()),keys=new Map();
+ list.filter(t=>tlNew(t.in)).forEach(t=>keys.set(t.worker+'|'+tlDay(t.in),[t.worker,tlDay(t.in)]));
+ const K=[...keys.values()].sort((a,b)=>b[1].localeCompare(a[1])||String(a[0]).localeCompare(String(b[0])));
+ const old=list.filter(t=>!tlNew(t.in));
+ return `<div class="tlwk">${K.map(([w,d])=>tlDayBlock(w,d,all,{edit:1,who:isAdmin()})).join('')}</div>${old.length?timeTable(old):''}`}
+/* Job detail: job hours for new days, one line per person per day */
+function tlJobDetail(id){const L=D.time.filter(t=>isJobT(t)&&t.job==id&&tlNew(t.in));if(!L.length)return '';
+ const K=new Map();L.forEach(t=>K.set(tlDay(t.in)+'|'+t.worker,[tlDay(t.in),t.worker]));
+ const rows=[...K.values()].sort((a,b)=>a[0].localeCompare(b[0])||String(a[1]).localeCompare(String(b[1]))).map(([d,w])=>{const E=L.filter(t=>t.worker==w&&tlDay(t.in)==d).sort(tlByIn),g=mergeT(E),tot=g.reduce((s,t)=>s+hrs(t),0);
+  return `<div class="tlrow"><span class="tlseg"><b>${esc(tlLabel(d))}</b> · ${esc(W(w)?.name||'')}: ${tlSegs(E)}</span><span class="tltot"><b>${tot.toFixed(2)}</b> h${hx(g.reduce((s,t)=>s+Math.max(0,hrsX(t)),0))}</span></div>`}).join('');
+ return `<div class="tlday"><div class="tlsec">Job hours</div>${rows}</div>`}
+</script>
+<style>
+.tlwk{margin:10px 0}.tlday{border:1px solid var(--l);border-radius:8px;padding:8px 10px;margin:8px 0;background:#fff}.tlhd{font-size:15px;margin-bottom:2px}
+.tlsec{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--m);margin:8px 0 2px}
+.tlrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;padding:3px 0}
+.tlseg{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0;flex:1 1 220px}.tltot{font-size:14px;color:var(--t);white-space:nowrap}.tljn{font-weight:700}
+.tled{margin-top:6px}.tled summary{cursor:pointer;color:var(--b);font-size:14px}
+</style>
 <script type="module">
 /* ================================================================
    FIREBASE CONFIG — paste your config from Firebase Console here
