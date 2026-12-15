@@ -114,7 +114,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .finbar{margin-top:16px;border-top:1px solid #e3e6ea;padding-top:12px}.finbar .finbtn{width:100%;display:block}
 .rsit{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #eef0f2}.rsit input{width:22px;height:22px;margin-top:2px}.rsit.done span{color:var(--m);text-decoration:line-through}
 .rsseg{margin:0 0 10px}.rsseg button{min-width:0;padding:11px 2px;font-size:15px;overflow-wrap:anywhere}
-.rsadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:stretch}.rsadd .rst{flex:1 1 180px;min-width:0;width:auto;font-size:16px}.rsadd .rsq{flex:0 0 76px;min-width:0;width:76px;font-size:16px}.rsadd .btn{flex:0 0 auto;margin:0}
+.rsadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:stretch;max-width:100%}.rsadd .rst{flex:1 1 160px;min-width:0;width:auto;max-width:100%;font-size:16px}.rsadd .rsq{flex:0 1 76px;min-width:0;width:76px;max-width:100%;font-size:16px}.rsadd .btn{flex:0 0 auto;width:auto;margin:0}
 .rstkh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.rstkh h3{margin:0;font-size:17px;flex:1 1 auto;min-width:0}.rstkok{background:#e5f4ea;border:1px solid #b9dfc5;color:#136b38;border-radius:10px;padding:1px 9px;font-weight:700;font-size:12px;white-space:nowrap}
 .card.rstk{border-left:7px solid var(--tk,#8a8f98)}.tkdot{flex:0 0 auto;width:14px;height:14px;border-radius:50%;background:var(--tk,#8a8f98);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .jcust{border:1px solid var(--l);border-radius:8px;padding:8px 10px;margin:8px 0;background:#fafbfc}.jcust summary{cursor:pointer;font-weight:600}@media(max-width:480px){.jcust .row{flex-direction:column}.jcust .row>*{min-width:0;width:100%}}.jcustb{margin-top:6px}.jclinks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.jclinks .btn{margin:0}.jphone a{font-size:16px}
@@ -1914,10 +1914,14 @@ const RS_SEC=[['truck','Truck','🔧'],['trailer','Trailer','🚛'],['shop','Sho
 let rsSec='truck';try{const s=sessionStorage.getItem('cp-rssec');if(RS_SEC.some(x=>x[0]==s))rsSec=s}catch(e){}
 const rsL=k=>(D.rlist||[]).filter(r=>r.list==k);
 const rsListOpen=()=>(D.rlist||[]).filter(r=>!r.done&&(r.list=='trailer'||r.list=='shop')).length;
-const rsOpenFor=k=>k=='truck'?(isAdmin()?rsOpenN():(D.rtruck||[]).filter(r=>!r.done).length):rsL(k).filter(r=>!r.done).length;
+const rsTruckAddedOpen=()=>(D.rlist||[]).filter(r=>r.list=='truck'&&!r.done).length;
+const rsOpenFor=k=>k=='truck'?((isAdmin()?rsOpenN():(D.rtruck||[]).filter(r=>!r.done).length)+rsTruckAddedOpen()):rsL(k).filter(r=>!r.done).length;
 function rsGo(k){rsSec=k;try{sessionStorage.setItem('cp-rssec',k)}catch(e){}render()}
-function rsAdd(k){if(!canRs()||!(k=='trailer'||k=='shop'))return;const t=document.getElementById('rsa_t'),q=document.getElementById('rsa_q');const text=String(t&&t.value||'').trim().slice(0,200);if(!text){if(t)t.focus();return}let n=parseFloat(q&&q.value);if(!(n>0))n=1;n=Math.min(n,10000);
- (D.rlist=D.rlist||[]).push({id:uid()+uid(),list:k,text,qty:n,by:ME(),byName:typeof phName=='function'?phName():ME(),at:new Date().toISOString(),done:false});save();render();setTimeout(()=>{const e=document.getElementById('rsa_t');if(e)e.focus()},30)}
+function rsTruckKey(k){return k=='other'||TRUCKS.some(t=>t[0]==k)?k:''}
+function rsAdd(k,truck){if(!canRs())return;const tk=k=='truck'?rsTruckKey(truck):'';if(k=='truck'){if(!tk)return}else if(!(k=='trailer'||k=='shop'))return;
+ const suf=tk?'_'+tk:'';const t=document.getElementById('rsa_t'+suf),q=document.getElementById('rsa_q'+suf);const text=String(t&&t.value||'').trim().slice(0,200);if(!text){if(t)t.focus();return}let n=parseFloat(q&&q.value);if(!(n>0))n=1;n=Math.min(n,10000);
+ const row={id:uid()+uid(),list:k,text,qty:n,by:ME(),byName:typeof phName=='function'?phName():ME(),at:new Date().toISOString(),done:false};if(tk)row.truck=tk;
+ (D.rlist=D.rlist||[]).push(row);save();render();setTimeout(()=>{const e=document.getElementById('rsa_t'+suf);if(e)e.focus()},30)}
 function rsListTick(id,on){if(!canRs())return;const r=(D.rlist||[]).find(x=>x.id==id);if(!r)return;r.done=!!on;if(on){r.doneBy=ME();r.doneAt=new Date().toISOString()}else{delete r.doneBy;delete r.doneAt}save();render()}
 function rsListDel(id){if(!canRs())return;const r=(D.rlist||[]).find(x=>x.id==id);if(!r)return;if(!confirm('Remove "'+r.text+'" from the list?'))return;D.rlist=D.rlist.filter(x=>x.id!=id);save();render()}
 function rsListClear(k){if(!canRs())return;const n=rsL(k).filter(r=>r.done).length;if(!n||!confirm('Remove the '+n+' restocked item'+(n>1?'s':'')+' from this list?'))return;D.rlist=D.rlist.filter(r=>!(r.list==k&&r.done));save();render()}
@@ -1954,17 +1958,24 @@ function tkFor(j,r){const x=r&&r.truck;if(x&&(x=='other'||TRUCKS.some(t=>t[0]==x
  return who||'other'}
 function rsMove(jid,rid,k){if(!isAdmin())return;const j=J(jid),r=j&&(j.restock||[]).find(x=>x.id==rid);if(!r)return;
  if(k==='__auto')delete r.truck;else if(k==='other'||TRUCKS.some(t=>t[0]==k))r.truck=k;else return;save();render()}
+function rsTruckManual(k){return (D.rlist||[]).filter(r=>r&&r.list=='truck'&&r.truck==k&&String(r.text||'').trim())}
+function rsTruckClear(k){if(!canRs()||!rsTruckKey(k))return;const n=rsTruckManual(k).filter(r=>r.done).length;if(!n||!confirm('Remove the '+n+' restocked item'+(n>1?'s':'')+' added on this truck? Parts from finished jobs stay on the list.'))return;D.rlist=(D.rlist||[]).filter(r=>!(r.list=='truck'&&r.truck==k&&r.done));save();render()}
 function rsTruckView(){const adm=isAdmin(),q=adm&&jf.q&&jf.q.trim()?jf.q:'';let L;
  if(adm)L=(D.jobs||[]).filter(j=>!q||jobMatch(j,q)).flatMap(j=>(j.restock||[]).filter(r=>r&&r.id&&r.text).map(r=>({jid:j.id,num:j.num||'',rid:r.id,text:r.text,qty:r.qty,byName:r.byName,at:r.at,done:!!r.done,doneAt:r.doneAt,truck:tkFor(j,r),manual:!!r.truck})));
  else L=(D.rtruck||[]).filter(r=>r.jobId&&r.text).map(r=>({jid:r.jobId,num:r.jobNum||'',rid:r.rid,text:r.text,qty:r.qty,byName:r.byName,at:r.at,done:!!r.done,doneAt:r.doneAt,truck:(r.truck=='other'||TRUCKS.some(t=>t[0]==r.truck))?r.truck:'other'}));
  const opt=(x)=>TRUCKS.map(t=>`<option value="${t[0]}">${esc(t[1])}'s truck</option>`).join('')+'<option value="other">Other</option>';
  const row=x=>`<div class="rsit${x.done?' done':''}"><input type="checkbox" aria-label="Restocked" ${x.done?'checked':''} onchange="rsTick('${esc(x.jid)}','${esc(x.rid)}',this.checked)"><span class="rsm"><b>${esc(x.qty||1)}×</b> ${esc(x.text)}<br><small>${adm?`<a href="#" onclick="editJob('${esc(x.jid)}');return false">${x.num?'Job '+esc(x.num):'Job'}</a>`:(x.num?'Job '+esc(x.num):'Job')} · ${esc(x.byName||'')}${x.at?' · '+esc(fmtDT(x.at)):''}${x.done&&x.doneAt?' · restocked '+esc(fmtDT(x.doneAt)):''}</small>${adm?`<br><select class="rsmv" aria-label="Move to another truck" onchange="if(this.value)rsMove('${esc(x.jid)}','${esc(x.rid)}',this.value)"><option value="">Move to…</option>${opt()}${x.manual?'<option value="__auto">Back to automatic</option>':''}</select>`:''}</span></div>`;
+ const added=r=>`<div class="rsit${r.done?' done':''}"><input type="checkbox" aria-label="Restocked" ${r.done?'checked':''} onchange="rsListTick('${esc(r.id)}',this.checked)"><span class="rsm"><b>${esc(r.qty||1)}×</b> ${esc(r.text)}<br><small>Added · ${esc(r.byName||'')}${r.at?' · '+esc(fmtDT(r.at)):''}${r.done&&r.doneAt?' · restocked '+esc(fmtDT(r.doneAt)):''}</small></span><button class="rsx" aria-label="Remove ${esc(r.text)}" onclick="rsListDel('${esc(r.id)}')">✕</button></div>`;
+ const form=k=>`<form class="rsadd" novalidate onsubmit="rsAdd('truck','${k}');return false"><input id="rsa_t_${k}" class="rst" type="text" maxlength="200" autocomplete="off" placeholder="Part or item" aria-label="Part or item"><input id="rsa_q_${k}" class="rsq" type="number" inputmode="decimal" min="0.01" step="any" value="1" aria-label="Quantity"><button class="btn" type="submit">Add</button></form>`;
  const secs=TRUCKS.map(t=>[t[0],t[1]+"'s truck"]).concat([['other','Other / not sure whose']]);
- const out=secs.map(([k,title])=>{const a=L.filter(x=>x.truck==k),op=a.filter(x=>!x.done).sort((x,y)=>String(x.at).localeCompare(String(y.at))),dn=a.filter(x=>x.done).sort((x,y)=>String(y.doneAt||'').localeCompare(String(x.doneAt||'')));
-  if(k=='other'&&!a.length)return '';
+ const out=secs.map(([k,title])=>{const a=L.filter(x=>x.truck==k),man=rsTruckManual(k);
+  const op=[...a.filter(x=>!x.done).map(x=>({at:String(x.at||''),h:row(x)})),...man.filter(r=>!r.done).map(r=>({at:String(r.at||''),h:added(r)}))].sort((x,y)=>x.at.localeCompare(y.at));
+  const dn=[...a.filter(x=>x.done).map(x=>({at:String(x.doneAt||''),h:row(x)})),...man.filter(r=>r.done).map(r=>({at:String(r.doneAt||''),h:added(r)}))].sort((x,y)=>y.at.localeCompare(x.at));
+  const nAdd=man.filter(r=>r.done).length;
   return `<div class="card rstk tk-${k}" style="--tk:${tkColor(k)}"><div class="rstkh"><span class="tkdot" aria-hidden="true"></span><h3>${esc(title)}</h3>${op.length?`<span class="ordbdg">${op.length} to restock</span>`:'<span class="rstkok">Stocked</span>'}</div>`
-   +(op.length?op.map(row).join(''):'')+(dn.length?`<details class="rstkd"><summary>Restocked (${dn.length})</summary>${dn.map(row).join('')}</details>`:'')+`</div>`}).join('');
- return (adm?jSearchBox(new Set(L.map(x=>x.jid)).size):'')+`<div class="card"><h2 style="margin:0">Restock the trucks</h2><small style="color:var(--m)">Parts each person used from their truck stock, from the Finish job checklist. Tick each one when it's replaced.${adm?' Wrong truck? Use "Move to…" on the line.':''}</small></div>`+out}
+   +form(k)+(op.length?op.map(x=>x.h).join(''):'')+(dn.length?`<details class="rstkd"><summary>Restocked (${dn.length})</summary>${dn.map(x=>x.h).join('')}${nAdd?`<div style="margin-top:8px"><button class="btn sm s" onclick="rsTruckClear('${k}')">Clear restocked</button></div>`:''}</details>`:'')+`</div>`}).join('');
+ return (adm?jSearchBox(new Set(L.map(x=>x.jid)).size):'')+`<div class="card"><h2 style="margin:0">Restock the trucks</h2><small style="color:var(--m)">Parts from the Finish job checklist, plus anything added on a truck. Tick each one when it's replaced.${adm?' Wrong truck on a job line? Use "Move to…" on the line.':''}</small></div>`+out}
+{const _rrs=window.rerender;window.rerender=()=>{const a=document.activeElement;if(tab=='restock'&&!$('#modal').innerHTML&&a&&a.closest&&a.closest('form.rsadd')){clearTimeout(rsAdd.rt);rsAdd.rt=setTimeout(()=>window.rerender(),800);return}_rrs()}}
 {const _vr=V.restock;V.restock=()=>{if(!canRs())return '';if(!RS_SEC.some(x=>x[0]==rsSec))rsSec='truck';
  const seg=`<div class="seg rsseg noprint">${RS_SEC.map(([k,l])=>{const n=rsOpenFor(k);return `<button class="${k==rsSec?'on':''}" onclick="rsGo('${k}')">${l}${n?` (${n})`:''}</button>`}).join('')}</div>`;
  return seg+(rsSec=='truck'?rsTruckView():rsListView(rsSec))}}

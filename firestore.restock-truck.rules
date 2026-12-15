@@ -1,0 +1,35 @@
+// NOT a replacement for the live Firestore rules. Do not deploy this file.
+// firebase.json points at firestore.rules only. This snippet is the addition to
+// merge into the rules that are already deployed (those were deployed outside
+// this repo for Trailer/Shop and for crew Restock access).
+//
+// Why: parts added on a truck card are restockLists documents, the same
+// collection Trailer and Shop already use, with list == "truck" and
+// truck == colt | mark | jakoeby | dalton | other.
+// Owners can already write every document. Managers and a tech whose user
+// doc has restock == true must be able to create, update, and delete these
+// documents or the Add button fails for them. The committed firestore.rules
+// file has no restockLists match at all, so under that file they are blocked.
+//
+// Paste the two functions and the match block inside match /companies/{c},
+// next to the other collection rules. Do not replace the live ruleset with
+// the committed firestore.rules file.
+
+    function rsTruckManager(c) {
+      return signedIn() && exists(userPath(c)) && get(userPath(c)).data.get('role', '') == 'manager';
+    }
+    function rsTruckCrew(c) {
+      return signedIn() && exists(userPath(c))
+        && get(userPath(c)).data.get('role', '') == 'tech'
+        && get(userPath(c)).data.restock == true;
+    }
+
+    match /restockLists/{id} {
+      // list "truck" plus a truck name is an item added on that truck's card.
+      // list "trailer" and "shop" are the existing lists. Full set/delete,
+      // same as the app already sends. A second match on this path is OR'd
+      // with any restockLists rule already deployed, so this does not take
+      // access away. Skip it if crew and managers can already write any
+      // restockLists document (no list whitelist, no hasOnly that drops truck).
+      allow read, create, update, delete: if isOwner(c) || rsTruckManager(c) || rsTruckCrew(c);
+    }
