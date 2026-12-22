@@ -83,6 +83,17 @@ service cloud.firestore {
       match /billingJobs/{id} {
         allow read: if isBilling(c);
       }
+      // Team tasks (From -> To to-dos). Signed-in team members (owners, managers, techs; not billing)
+      // can read and add tasks, and mark them done / edit / reopen. Only the task's creator or an owner/manager may delete it.
+      match /tasks/{id} {
+        allow read: if isStaff(c);
+        allow create: if isStaff(c) && request.resource.data.createdBy == email()
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300;
+        allow update: if isStaff(c) && request.resource.data.createdBy == resource.data.createdBy;
+        allow delete: if isStaff(c) && (isOwner(c)
+          || (exists(userPath(c)) && get(userPath(c)).data.get('role', '') == 'manager')
+          || resource.data.createdBy == email());
+      }
       // messages/* is owner-only (covered by the owner rule above).
 
       // Push notification devices: one doc per phone/browser, tied to the signed-in email.

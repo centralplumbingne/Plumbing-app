@@ -980,7 +980,7 @@ let lastSub={};try{lastSub=JSON.parse(localStorage.getItem('cp-lastsub'))||{}}ca
 function goGroup(g){if(g=='more'){if(groupOf(tab)=='more'&&tab!='more'){go('more');return}go(lastSub.more&&lastSub.more!='more'&&isAdmin()?'more':'more');return}const subs=GROUPS[g].subs();const t=subs.some(s=>s[0]==lastSub[g])?lastSub[g]:subs[0][0];if(t==tab&&g==groupOf(tab)){scrollTo(0,0);return}go(t)}
 V.more=()=>`<div class="card morelist">${MORE.map(([k,l,i])=>{const lab=k==='settings'&&!isOwner()?'Settings':l;return `<button onclick="go('${k}')"><span class="mi">${i}</span><span style="flex:1;text-align:left">${lab}</span><span style="color:var(--m)">›</span></button>`}).join('')}</div>`;
 document.body.insertAdjacentHTML('beforeend','<nav id="bnav" class="noprint"></nav>');
-{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto','plist','cdir'].concat(canRs()?['restock']:[]).includes(tab)){tab='dash';_r()}
+{const _r=render;render=function(){_r();if(isTech()&&!['dash','clock','sheets','leads','cal','jobs','help','notif','used','pto','plist','cdir','tasks'].concat(canRs()?['restock']:[]).includes(tab)){tab='dash';_r()}
  const g=groupOf(tab);if(tab!='more'){lastSub[g]=tab;localStorage.setItem('cp-lastsub',JSON.stringify(lastSub))}
  if(location.hash.slice(1)!=tab)history.replaceState(null,'','#'+tab);
  const nl=typeof openLeads=='function'?openLeads().length:0;
@@ -2832,6 +2832,142 @@ function tlJobDetail(id){const L=D.time.filter(t=>isJobT(t)&&t.job==id&&tlNew(t.
 .tlseg{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0;flex:1 1 220px}.tltot{font-size:14px;color:var(--t);white-space:nowrap}.tljn{font-weight:700}
 .tled{margin-top:6px}.tled summary{cursor:pointer;color:var(--b);font-size:14px}
 </style>
+<script>
+/* ===================== Tasks (team to-dos: From -> To) ===================== */
+(function(){
+let TK=null;try{const s=JSON.parse(localStorage.getItem('cp-tasks-local')||'null');if(Array.isArray(s))TK=s}catch(e){}
+let tkFilter='open',tkPingDone=false,tkShowForm=false,tkEdit=null;
+window.onTasksData=L=>{TK=Array.isArray(L)?L:[];tkRefresh()};
+const tkAll=()=>(TK||[]).filter(t=>t&&t.id);
+const tkUse=()=>!isBilling()&&!!window.userEmail;
+const tkOpen=()=>tkAll().filter(t=>!t.done).sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))||String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+const tkTeam=()=>(D.workers||[]).filter(w=>w&&w.id&&String(w.name||'').trim()&&!w.inactive&&!w.archived).map(w=>({id:String(w.id),name:String(w.name).trim()}));
+function tkMe(){const id=typeof myWorkerId=='function'?String(myWorkerId()||''):'';const w=id?(D.workers||[]).find(x=>String(x.id)==id):null;
+  let name=w?String(w.name||'').trim():'';if(!name){const u=(D.users||[]).find(u=>u.id==ME());name=u&&u.name?String(u.name).trim():''}
+  if(!name&&ME())name=ME().split('@')[0];return {id,name,email:ME()}}
+const tkSame=(a,b)=>a&&b&&String(a).trim().toLowerCase()==String(b).trim().toLowerCase();
+function tkIsMe(id,name,email){const m=tkMe();if(id&&m.id)return String(id)==m.id;if(email&&m.email&&String(email).toLowerCase()==m.email)return true;return !!(name&&m.name&&tkSame(name,m.name))}
+const tkAnyone=t=>t.toId=='anyone'||(!t.toId&&tkSame(t.toName,'Anyone'));
+const tkForMe=t=>tkAnyone(t)||tkIsMe(t.toId,t.toName,t.toEmail);
+const tkFromMe=t=>tkIsMe(t.fromId,t.fromName,t.by);
+const tkMine=()=>tkOpen().filter(tkForMe);
+const tkCanEdit=t=>isAdmin()||tkFromMe(t)||!!(t.createdBy&&String(t.createdBy).toLowerCase()==ME());
+const tkWhen=d=>{if(!d)return '';try{return new Date(d).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}};
+const tkDay=d=>{try{return new Date(d+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}catch(e){return d}};
+const tkArrow=t=>'<span class="tkft"><span class="tkf">From '+esc(t.fromName||'?')+'</span> <span class="tkar">-&gt;</span> <span class="tkt">To '+esc(t.toName||'Anyone')+'</span></span>';
+function tkSaveLocal(){if(!window.cpTasks)try{localStorage.setItem('cp-tasks-local',JSON.stringify(TK||[]))}catch(e){}}
+function tkRefresh(){if(typeof render!='function')return;if(tab=='tasks'&&document.activeElement&&/^tk_/.test(document.activeElement.id||'')){clearTimeout(tkRefresh.t);tkRefresh.t=setTimeout(()=>tkRefresh(),1500);return}rerenderSoon();setTimeout(tkPingCheck,150)}
+async function tkWrite(kind,id,data){try{
+  if(window.cpTasks){if(kind=='add')await cpTasks.add(data);else if(kind=='update')await cpTasks.update(id,data);else await cpTasks.del(id);return true}
+  TK=TK||[];if(kind=='add')TK.push(data);else if(kind=='update'){const t=TK.find(x=>x.id==id);if(t)Object.assign(t,data)}else TK=TK.filter(x=>x.id!=id);tkSaveLocal();return true
+ }catch(e){console.warn('tasks',e);alert('Could not save the task: '+(e&&e.message||e));return false}}
+const tkFind=id=>tkAll().find(t=>t.id==id);
+
+window.tkGo=()=>{tkPingDone=true;tkClosePing();go('tasks')};
+window.tkFilter=f=>{tkFilter=f;tkEdit=null;render()};
+window.tkToggleForm=()=>{tkShowForm=!tkShowForm;tkEdit=null;render();if(tkShowForm)setTimeout(()=>{const e=document.getElementById('tk_text');if(e)e.focus()},30)};
+window.tkAdd=async function(){const g=i=>document.getElementById(i);const text=String(g('tk_text')&&g('tk_text').value||'').trim().slice(0,300);
+  if(!text){alert('Please type the task first.');const e=g('tk_text');if(e)e.focus();return}
+  const team=tkTeam(),me=tkMe();const fv=g('tk_from').value,tv=g('tk_to').value;
+  const f=team.find(w=>w.id==fv)||{id:me.id,name:me.name};
+  const t=tv=='anyone'?{id:'anyone',name:'Anyone'}:(team.find(w=>w.id==tv)||{id:'anyone',name:'Anyone'});
+  const now=new Date().toISOString();
+  const row={id:'tk'+uid()+uid(),text,fromId:f.id,fromName:f.name,toId:t.id,toName:t.name,due:String(g('tk_due').value||''),notes:String(g('tk_notes').value||'').trim().slice(0,1000),
+    done:false,by:ME(),byName:me.name,createdBy:ME(),createdAt:now,updatedAt:now};
+  tkShowForm=false;tkFilter='open';await tkWrite('add',row.id,row);render()};
+window.tkDone=async function(id){const t=tkFind(id);if(!t)return;const m=tkMe();
+  await tkWrite('update',id,{done:true,doneAt:new Date().toISOString(),doneBy:ME(),doneByName:m.name,updatedAt:new Date().toISOString()});render();tkPingUpdate()};
+window.tkReopen=async function(id){const t=tkFind(id);if(!t)return;
+  await tkWrite('update',id,{done:false,doneAt:'',doneBy:'',doneByName:'',updatedAt:new Date().toISOString()});render()};
+window.tkDel=async function(id){const t=tkFind(id);if(!t||!tkCanEdit(t))return;if(!confirm('Delete this task?'))return;await tkWrite('del',id);render()};
+window.tkEditOpen=function(id){const t=tkFind(id);if(!t||!tkCanEdit(t))return;tkEdit=id;render();setTimeout(()=>{const e=document.getElementById('tk_etext');if(e)e.focus()},30)};
+window.tkEditCancel=function(){tkEdit=null;render()};
+window.tkEditSave=async function(id){const t=tkFind(id);if(!t||!tkCanEdit(t))return;const g=i=>document.getElementById(i);
+  const text=String(g('tk_etext').value||'').trim().slice(0,300);if(!text){alert('The task cannot be empty.');return}
+  const team=tkTeam();const f=team.find(w=>w.id==g('tk_efrom').value),tv=g('tk_eto').value,to=tv=='anyone'?{id:'anyone',name:'Anyone'}:team.find(w=>w.id==tv);
+  const p={text,due:String(g('tk_edue').value||''),notes:String(g('tk_enotes').value||'').trim().slice(0,1000),updatedAt:new Date().toISOString()};
+  if(f){p.fromId=f.id;p.fromName=f.name}if(to){p.toId=to.id;p.toName=to.name}
+  tkEdit=null;await tkWrite('update',id,p);render()};
+
+function tkOpts(sel,anyone,selName){const team=tkTeam();let h=team.map(w=>'<option value="'+esc(w.id)+'"'+(w.id==sel?' selected':'')+'>'+esc(w.name)+'</option>').join('');
+  if(sel&&sel!='anyone'&&!team.some(w=>w.id==sel))h+='<option value="'+esc(sel)+'" selected>'+esc(selName||sel)+'</option>';
+  if(anyone)h+='<option value="anyone"'+(sel=='anyone'?' selected':'')+'>Anyone</option>';return h}
+function tkMeId(){const m=tkMe();const team=tkTeam();const w=team.find(x=>x.id==m.id)||team.find(x=>tkSame(x.name,m.name));return w?w.id:(team[0]?team[0].id:'')}
+function tkForm(){const me=tkMeId();return '<form class="tkform" novalidate onsubmit="tkAdd();return false">'
+ +'<label for="tk_text">Task</label><textarea id="tk_text" rows="2" maxlength="300" placeholder="What needs to be done?"></textarea>'
+ +'<div class="row"><div><label for="tk_from">From</label><select id="tk_from">'+tkOpts(me)+'</select></div><div><label for="tk_to">To</label><select id="tk_to">'+tkOpts('',true)+'</select></div></div>'
+ +'<div class="row"><div><label for="tk_due">Due date (optional)</label><input id="tk_due" type="date"></div></div>'
+ +'<label for="tk_notes">Notes (optional)</label><textarea id="tk_notes" rows="2" maxlength="1000"></textarea>'
+ +'<div style="margin-top:10px"><button class="btn" type="submit">Save Task</button> <button class="btn s" type="button" onclick="tkToggleForm()">Cancel</button></div></form>'}
+function tkEditForm(t){return '<div class="tkform"><label for="tk_etext">Task</label><textarea id="tk_etext" rows="2" maxlength="300">'+esc(t.text)+'</textarea>'
+ +'<div class="row"><div><label for="tk_efrom">From</label><select id="tk_efrom">'+tkOpts(t.fromId,false,t.fromName)+'</select></div><div><label for="tk_eto">To</label><select id="tk_eto">'+tkOpts(t.toId||'anyone',true,t.toName)+'</select></div></div>'
+ +'<div class="row"><div><label for="tk_edue">Due date (optional)</label><input id="tk_edue" type="date" value="'+esc(t.due||'')+'"></div></div>'
+ +'<label for="tk_enotes">Notes (optional)</label><textarea id="tk_enotes" rows="2" maxlength="1000">'+esc(t.notes||'')+'</textarea>'
+ +'<div style="margin-top:10px"><button class="btn" onclick="tkEditSave(\''+esc(t.id)+'\')">Save</button> <button class="btn s" onclick="tkEditCancel()">Cancel</button></div></div>'}
+function tkCard(t){const today=ymd(new Date()),late=!t.done&&t.due&&t.due<today,id=esc(t.id);
+  if(tkEdit==t.id)return '<div class="card tkcard">'+tkEditForm(t)+'</div>';
+  return '<div class="card tkcard'+(t.done?' tkdone':'')+'"><div class="tkhead">'+tkArrow(t)+(t.done?'<span class="pill tkpill-done">Done</span>':(tkForMe(t)?'<span class="pill tkpill-me">For you</span>':''))+'</div>'
+  +'<div class="tktext">'+esc(t.text)+'</div>'+(t.notes?'<div class="tknotes">'+esc(t.notes)+'</div>':'')
+  +'<div class="tkmeta">'+(t.due?'<span class="'+(late?'tklate':'')+'">Due '+esc(tkDay(t.due))+(late?' (overdue)':'')+'</span> · ':'')+'Added '+esc(tkWhen(t.createdAt))+(t.done&&t.doneAt?' · Done '+esc(tkWhen(t.doneAt))+(t.doneByName?' by '+esc(t.doneByName):''):'')+'</div>'
+  +'<div class="tkbtns">'+(t.done?'<button class="btn sm s" onclick="tkReopen(\''+id+'\')">Reopen</button>':'<button class="btn sm g" onclick="tkDone(\''+id+'\')">Mark Done</button>')
+  +(tkCanEdit(t)?'<button class="btn sm s" onclick="tkEditOpen(\''+id+'\')">Edit</button><button class="btn sm d" onclick="tkDel(\''+id+'\')">Delete</button>':'')+'</div></div>'}
+
+V.tasks=function(){if(!tkUse())return V.dash();
+  const L=tkFilter=='done'?tkAll().filter(t=>t.done).sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||'')))
+    :tkFilter=='forme'?tkOpen().filter(tkForMe):tkFilter=='fromme'?tkAll().filter(tkFromMe).sort((a,b)=>(!!a.done-!!b.done)||String(b.createdAt||'').localeCompare(String(a.createdAt||''))):tkOpen();
+  const F4=[['open','Open'],['forme','For Me'],['fromme','From Me'],['done','Done']];
+  const empty={open:'No open tasks.',forme:'No open tasks for you.',fromme:'You have not sent any tasks.',done:'No finished tasks yet.'}[tkFilter];
+  return '<div class="card tktop"><div class="tkbar"><h2 style="margin:0">Tasks</h2><button class="btn sm" onclick="tkToggleForm()">'+(tkShowForm?'Close':'+ Add Task')+'</button></div>'
+   +(tkShowForm?tkForm():'')+'</div>'
+   +'<div class="seg tkfilters noprint">'+F4.map(([k,l])=>'<button class="'+(tkFilter==k?'on':'')+'" onclick="tkFilter(\''+k+'\')">'+l+'</button>').join('')+'</div>'
+   +(L.length?L.map(tkCard).join(''):'<div class="card" style="color:var(--m)">'+empty+'</div>')};
+
+function tkStrip(){if(!tkUse())return '';
+  const L=tkOpen(),n=L.length;
+  if(!n)return '<div class="card tkstrip tkempty noprint" id="tkstrip"><b>Open Tasks</b><span style="color:var(--m);flex:1">None right now</span><button class="btn sm" onclick="tkGo();tkToggleForm()">+ Add Task</button></div>';
+  const show=L.slice(0,2);
+  return '<div class="card tkstrip noprint" id="tkstrip"><div class="tkbar"><b>Open Tasks <i class="bdg2">'+n+'</i></b><span style="flex:1"></span><button class="btn sm" onclick="tkGo();tkToggleForm()">+ Add Task</button><button class="btn sm s" onclick="tkGo()">View All</button></div>'
+   +show.map(t=>'<div class="tkrow"><div class="tkrm">'+tkArrow(t)+'<div class="tkrt">'+esc(t.text)+'</div>'+(t.due?'<small style="color:var(--m)">Due '+esc(tkDay(t.due))+'</small>':'')+'</div><button class="btn sm g" onclick="tkDone(\''+esc(t.id)+'\')">Done</button></div>').join('')
+   +(n>2?'<small class="tkmore" onclick="tkGo()">+'+(n-2)+' more open task'+(n-2==1?'':'s')+'</small>':'')+'</div>'}
+
+function tkPingHTML(L){return '<div class="tkping" id="tkping" role="alertdialog" aria-label="Your open tasks"><div class="tkpingbox">'
+  +'<h2 style="margin:0 0 2px">You have '+L.length+' open task'+(L.length==1?'':'s')+'</h2><small style="color:var(--m)">Tasks assigned to you or to Anyone</small>'
+  +'<div class="tkpinglist">'+L.map(t=>'<div class="tkrow"><div class="tkrm">'+tkArrow(t)+'<div class="tkrt">'+esc(t.text)+'</div>'+(t.due?'<small style="color:var(--m)">Due '+esc(tkDay(t.due))+'</small>':'')+'</div><button class="btn sm g" onclick="tkDone(\''+esc(t.id)+'\')">Mark Done</button></div>').join('')+'</div>'
+  +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="tkPingClose()">Got it</button><button class="btn s" style="flex:1" onclick="tkGo()">View All Tasks</button></div></div></div>'}
+function tkClosePing(){const e=document.getElementById('tkping');if(e)e.remove()}
+window.tkPingClose=function(){tkPingDone=true;tkClosePing()};
+function tkPingUpdate(){const e=document.getElementById('tkping');if(!e)return;const L=tkMine();if(!L.length){tkClosePing();return}e.outerHTML=tkPingHTML(L)}
+function tkPingCheck(){if(tkPingDone||!tkUse()||TK===null)return;const a=document.getElementById('auth');if(a&&getComputedStyle(a).display!='none')return;
+  if(document.body.classList.contains('cpwait')){setTimeout(tkPingCheck,500);return}
+  if(document.querySelector('#modal .modal'))return;const L=tkMine();tkPingDone=true;if(!L.length)return;tkClosePing();document.body.insertAdjacentHTML('beforeend',tkPingHTML(L))}
+window.tkPingCheck=tkPingCheck;
+
+if(typeof TECH_TABS!='undefined'&&!TECH_TABS.includes('tasks'))TECH_TABS.push('tasks');
+GROUPS.home.subs=(()=>{const o=GROUPS.home.subs;return()=>{const s=o();const i=s.findIndex(x=>x[0]=='leads');const out=s.slice();out.splice(i<0?s.length:i,0,['tasks','Tasks']);return out}})();
+{const _r=render;render=function(){_r();if(!tkUse())return;
+  const n=tkOpen().length;
+  document.querySelectorAll('.subseg button').forEach(b=>{if(b.getAttribute('onclick')=="go('tasks')"&&n)b.insertAdjacentHTML('beforeend',' <i class="bdg2">'+n+'</i>')});
+  if(n)document.querySelectorAll('#bnav button').forEach(b=>{const s=b.querySelector('span');if(s&&s.textContent=='Home'&&!b.querySelector('.bdgtk'))b.insertAdjacentHTML('beforeend','<i class="bdg bdgtk">'+n+'</i>')});
+  if(tab=='dash'){const top=document.querySelector('#app > .subseg');const h=tkStrip();if(h){if(top)top.insertAdjacentHTML('beforebegin',h);else document.getElementById('app').insertAdjacentHTML('afterbegin',h)}}
+ }}
+setTimeout(tkPingCheck,800);
+})();
+</script>
+<style>
+.tkstrip{padding:10px 12px;border-left:4px solid var(--b)}.tkstrip.tkempty{display:flex;align-items:center;gap:8px}
+.tkbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tkbar .btn{margin:0}
+.tkrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--l);margin-top:6px}.tkrm{flex:1;min-width:0}.tkrow .btn{margin:0;flex:0 0 auto}
+.tkft{display:inline-flex;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700}.tkf{color:#1565C0}.tkt{color:var(--b)}.tkar{color:var(--m)}
+.tkrt{font-size:14px;overflow-wrap:anywhere}.tkmore{display:block;margin-top:6px;color:var(--b);cursor:pointer;text-decoration:underline}
+.tkhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tktext{font-size:16px;font-weight:600;margin:6px 0;overflow-wrap:anywhere}
+.tknotes{white-space:pre-wrap;color:#333;font-size:14px;margin-bottom:6px}.tkmeta{font-size:12px;color:var(--m)}.tklate{color:#c0392b;font-weight:700}
+.tkbtns{margin-top:8px;display:flex;gap:4px;flex-wrap:wrap}.tkbtns .btn{margin:0}.tkdone .tktext{text-decoration:line-through;color:var(--m)}
+.tkpill-done{background:#d4f3df}.tkpill-me{background:#fff1c9}.tkfilters{margin-bottom:12px}.tkform textarea{resize:vertical}
+.tkping{position:fixed;inset:0;background:#0008;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 10px 16px;overflow:auto}
+.tkpingbox{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:460px;border-top:5px solid var(--b);box-shadow:0 8px 30px #0004}.tkpinglist{max-height:55vh;overflow:auto;margin-top:8px}
+@media print{.tkstrip,.tkping{display:none!important}}
+</style>
+
 <script type="module">
 /* ================================================================
    FIREBASE CONFIG — paste your config from Firebase Console here
@@ -2889,7 +3025,7 @@ async function start(){
   let auth;try{auth=A.initializeAuth(app,{persistence:[A.indexedDBLocalPersistence,A.browserLocalPersistence]})}catch(e){auth=A.getAuth(app)}
   let db; try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
   const co=F.doc(db,'companies',COMPANY), metaRef=F.doc(co,'settings','main'), pubRef=F.doc(co,'settings','public');
-  let noteUnsubs=[]; // owner-notes listeners live outside unsubs (listen() resets unsubs)
+  let noteUnsubs=[];let taskUnsubs=[]; // team tasks listeners (companies/main/tasks), outside unsubs // owner-notes listeners live outside unsubs (listen() resets unsubs)
   let unsubs=[], last={}, applying=false, ready=false, role=null, me='';
   const pubM={}, privM={};
 
@@ -3041,7 +3177,7 @@ async function start(){
     return {D,empty:!any}}
 
   A.onAuthStateChanged(auth,async u=>{
-    unsubs.forEach(x=>x());unsubs=[];noteUnsubs.forEach(x=>x());noteUnsubs=[];ready=false;role=null;
+    unsubs.forEach(x=>x());unsubs=[];noteUnsubs.forEach(x=>x());noteUnsubs=[];taskUnsubs.forEach(x=>x());taskUnsubs=[];window.cpTasks=null;ready=false;role=null;
     window.userEmail=u?u.email:null;window.userRole=null;window.userWorkerId=null;window.userRestock=false;
     window.cpPush=null;window.cpNotes=null;
     if(!u){window.photoStore=window.localPhotoStore;if(fast){fast=null;localStorage.removeItem(SESS);setD(norm(blank()));render()}showLogin();return}
@@ -3059,6 +3195,11 @@ async function start(){
         async getPrefs(){const d=await F.getDoc(F.doc(co,'pushPrefs',me));return d.exists()?d.data():{}},
         async setPrefs(p){await F.setDoc(F.doc(co,'pushPrefs',me),Object.assign({},p,{email:me,at:new Date().toISOString()}))},
         async openPing(){await F.setDoc(F.doc(co,'openPings',me),{email:me,at:new Date().toISOString()})}}; // owners only (rules); a function sends the open to-do push
+      if(role!=='billing'){ // team tasks: companies/main/tasks (separate from the main data sync; never touches jobs or time entries)
+        taskUnsubs.push(F.onSnapshot(F.collection(co,'tasks'),s=>{window.onTasksData&&window.onTasksData(s.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn('tasks',e)));
+        const TKd=id=>F.doc(co,'tasks',id);
+        window.cpTasks={async add(t){const {id,...x}=t;await F.setDoc(TKd(id),x)},async update(id,p){await F.updateDoc(TKd(id),p)},async del(id){await F.deleteDoc(TKd(id))}};
+      }
       window.cpNotes=null;
       if(role==='owner'){ // owner notes: companies/main/ownerNotes, private unless shared (see firestore.rules)
         const NC=F.collection(co,'ownerNotes');const got={mine:[],shared:[]};const emit=()=>window.onNotesData&&window.onNotesData(got.mine,got.shared);
