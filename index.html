@@ -192,6 +192,15 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 }
 .ckseg{margin:8px 0}.ckadd,.ckedit{margin:6px 0 8px}.ckadd>label,.ckedit>label{display:block;font-weight:600;margin-bottom:4px}.ckradio{display:flex;gap:8px;flex-wrap:wrap}.ckopt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--l);border-radius:8px;padding:8px 12px;cursor:pointer;margin:0}.ckopt input{width:auto;margin:0}.ckopt:has(input:checked){border-color:var(--b);background:#eef4fb;font-weight:600}.cktag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;background:#eef4fb;color:#1d4e89;border:1px solid #c9dcf2;vertical-align:middle;white-space:nowrap}
 </style></head><body>
+<style id="cp-invoff-css">
+/* Invoicing hidden unless an owner turns on "Show invoicing": hidden by CSS from the first paint, so nothing flashes. */
+body.cp-invoff [onclick*="invFromJob"],body.cp-invoff [onclick*="invFromQuote"],body.cp-invoff [onclick*="viewInvoice"],body.cp-invoff [onclick*="editInvoice"],
+body.cp-invoff [onclick*="invDelAsk"],body.cp-invoff [onclick*="invDelDo"],body.cp-invoff [onclick*="invRestore"],body.cp-invoff [onclick*="invPurge"],body.cp-invoff [onclick*="delInvoice"],
+body.cp-invoff [onclick*="payModal"],body.cp-invoff [onclick*="savePay"],body.cp-invoff [onclick*="delPay"],body.cp-invoff [onclick*="setInvSt"],body.cp-invoff [onclick*="invTrashOn"],
+body.cp-invoff [onclick*="go('invoices')"],body.cp-invoff [href="#invoices"],body.cp-invoff .rdycard,body.cp-invoff .pill.rdy,
+body.cp-invoff option[value="ready"],body.cp-invoff option[value="Invoiced"]:not(:checked){display:none!important}
+</style>
+<script>/* set before the first draw, from the copy saved on this device */(function(){var on=false;try{var d=JSON.parse(localStorage.getItem('plumbingAppData_v1')||'null');on=!!(d&&d.settings&&d.settings.showInvoicing===true)}catch(e){}if(!on)document.body.classList.add('cp-invoff')})();</script>
 <header><h1 id="cname"><img src="logo-mono-white.png" alt="" class="hlogo">Central Plumbing</h1><span style="font-size:12px;opacity:.8" id="today"></span><span id="syncst"></span><button class="btn s sm noprint" id="signout" style="display:none">Sign out</button></header>
 <div class="auth" id="auth"><div><div style="text-align:center;margin-bottom:12px"><img src="logo.png" alt="Central Plumbing" style="width:190px;max-width:70%"></div><div id="authbody"><p style="color:var(--m)">Loading…</p></div></div></div>
 <nav id="nav"></nav><main id="app"></main><div id="modal"></div>
@@ -332,7 +341,7 @@ const jobHours=id=>mergeT(jobTimes(id)).reduce((s,t)=>s+hrs(t),0);
 var cname=id=>{const c=C(id);return c?esc(c.name):'<i>—</i>'};
 /* while the page is still loading, the add-on scripts below each ask for a redraw; skip those and draw once when loading is done */
 window.__boot=1;window.__bootPending=0;addEventListener('DOMContentLoaded',()=>{if(window.__boot){window.__boot=0;if(window.__bootPending)render()}});
-function render(){if(window.__boot){window.__bootPending=1;return}if(!D.settings.company||D.settings.company=='Your Plumbing Co.')D.settings.company='Central Plumbing';if(!D.settings.phone)D.settings.phone='308-390-8535';$('#cname').innerHTML='<img src="logo-mono-white.png" alt="" class="hlogo">'+esc(D.settings.company);$('#today').textContent=new Date().toDateString();
+function render(){if(typeof window.cpInvShown=='function'&&!window.cpInvShown()&&tab=='invoices'){tab='dash';view=null}if(window.__boot){window.__bootPending=1;return}if(!D.settings.company||D.settings.company=='Your Plumbing Co.')D.settings.company='Central Plumbing';if(!D.settings.phone)D.settings.phone='308-390-8535';$('#cname').innerHTML='<img src="logo-mono-white.png" alt="" class="hlogo">'+esc(D.settings.company);$('#today').textContent=new Date().toDateString();
  $('#nav').innerHTML=TABS.map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('');$('#app').innerHTML=(V[tab]||V.dash)()}
 function go(t){tab=t;view=null;render();scrollTo(0,0)}
 let _sheetY=0,_sheetLocks=0,_sheetPushed=0,_sheetIgnorePop=false;
@@ -601,17 +610,18 @@ function jobDayLabel(k,t){const add=n=>{const d=new Date(t+'T12:00:00Z');d.setUT
 function holJobDayList(t){if((jf.q&&jf.q.trim())||jf.status||jf.worker||jf.date||jf.range=='unsched'||jf.range=='ready')return [];
  if(jf.range=='today')return holEach(t,1);if(jf.range=='week'){const a=ymd(weekStart(new Date()));return holEach(a,7)}return holEach(t,45)}
 function holEmptyCard(x,t){return `<div class="card jday jclosed"><h2 style="margin:0">${esc(jobDayLabel(x.date,t))}<span class="holtag inl">🚫 ${esc(holLabel(x))}</span></h2><small style="color:var(--m)">No jobs scheduled.</small></div>`}
-function jobDays(L){if(!L.length){const t0=ctYmd(new Date()),hc=holJobDayList(t0);return hc.length?hc.map(x=>holEmptyCard(x,t0)).join(''):'<div class="card"><span style="color:var(--m)">No jobs.</span></div>'}
+function jobDays(L){const snK=typeof window.snDays=='function'?window.snDays():[];if(!L.length&&!snK.length){const t0=ctYmd(new Date()),hc=holJobDayList(t0);return hc.length?hc.map(x=>holEmptyCard(x,t0)).join(''):'<div class="card"><span style="color:var(--m)">No jobs.</span></div>'}
  const t=ctYmd(new Date()),G={},none=[];
  const noneC=[];L.forEach(j=>{const days=mdDaysInView(j);if(!days.length){if(!mdStart(j))(isUnsched(j)?none:noneC).push(j)}else days.forEach(k=>(G[k]=G[k]||[]).push(j))});
+ snK.forEach(k=>{if(!G[k])G[k]=[]});
  if(jf.range=='unsched'){for(const k in G)delete G[k];noneC.length=0;if(!none.length)return '<div class="card"><span style="color:var(--m)">No unscheduled jobs. Nice!</span></div>'}
  const HC={};holJobDayList(t).forEach(x=>{HC[x.date]=x;if(!G[x.date])G[x.date]=[]});
  const ks=Object.keys(G),up=ks.filter(k=>k>=t).sort(),past=ks.filter(k=>k<t).sort();none.sort(byJobNum);noneC.sort(byJobNum);
  const n=a=>`<span class="pill" style="margin-left:6px">${a.length} job${a.length==1?'':'s'}</span>`;
- const grp=(k,tip)=>{const hx=holInfo(k);if(hx&&!G[k].length)return holEmptyCard(hx,t);return `<div class="card jday${hx?' jclosed':''}"><h2 style="margin:0 0 8px" data-tip="${tip}">${esc(jobDayLabel(k,t))}${n(G[k])}${hx?`<span class="holtag inl">🚫 ${esc(holLabel(hx))}</span>`:''}</h2>${jobTable(G[k],k)}</div>`};
+ const grp=(k,tip)=>{const hx=holInfo(k),sn=snK.includes(k)?window.snDayHtml(k):'';if(hx&&!G[k].length){const hc=holEmptyCard(hx,t);return sn?hc.slice(0,-6)+'<div style="margin-top:8px">'+sn+'</div></div>':hc}return `<div class="card jday${hx?' jclosed':''}"><h2 style="margin:0 0 8px" data-tip="${tip}">${esc(jobDayLabel(k,t))}${n(G[k])}${hx?`<span class="holtag inl">🚫 ${esc(holLabel(hx))}</span>`:''}</h2>${sn+(sn&&!G[k].length?'':jobTable(G[k],k))}</div>`};
  let h='';
   if(past.length||noneC.length){const c=past.reduce((a,k)=>a+G[k].length,0)+noneC.length;
-  h+=`<details class="card jearlier"${(jf.q&&jf.q.trim())||!(up.length||none.length)?' open':''}><summary data-tip="Tap to show or hide jobs from past days, oldest first." style="cursor:pointer;font-weight:600">Earlier <span class="pill" style="margin-left:6px">${c} job${c==1?'':'s'}</span></summary>${noneC.length?`<div class="card jday"><h2 style="margin:0 0 8px" data-tip="Finished jobs that never had a date.">No date (closed)${n(noneC)}</h2>${jobTable(noneC)}</div>`:''}${past.map(k=>grp(k,'Jobs that were scheduled for this day.')).join('')}</details>`}
+  h+=`<details class="card jearlier"${(jf.q&&jf.q.trim())||!(up.length||none.length)||(snK.length&&window.snOpenPast())?' open':''}><summary data-tip="Tap to show or hide jobs from past days, oldest first." style="cursor:pointer;font-weight:600">Earlier <span class="pill" style="margin-left:6px">${c} job${c==1?'':'s'}</span></summary>${noneC.length?`<div class="card jday"><h2 style="margin:0 0 8px" data-tip="Finished jobs that never had a date.">No date (closed)${n(noneC)}</h2>${jobTable(noneC)}</div>`:''}${past.map(k=>grp(k,'Jobs that were scheduled for this day.')).join('')}</details>`}
  h+=(none.length?unschedCard(none,n):'')+up.map(k=>grp(k,k==t?'Jobs scheduled for today, earliest start first.':'Jobs scheduled for this day, earliest start first.')).join('');
  return h}
 {const _vj2=V.jobs;V.jobs=()=>{const _jt=jobTable;let cap=null;jobTable=L=>{cap=L;return '<!--JOBDAYS-->'};let h;try{h=_vj2()}finally{jobTable=_jt}
@@ -2968,6 +2978,598 @@ setTimeout(tkPingCheck,800);
 @media print{.tkstrip,.tkping{display:none!important}}
 </style>
 
+<script>
+/* ===================== Schedule notes ===================== */
+(function(){
+ let SN=[];
+ try{const s=JSON.parse(localStorage.getItem('cp-schedule-notes-local')||'[]');if(Array.isArray(s))SN=s}catch(e){}
+ const today=()=>ctYmd(new Date());
+ const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))&&!isNaN(new Date(d+'T12:00:00Z').getTime());
+ const allowed=()=>!isBilling()&&(!!window.userEmail||!window.cpScheduleNotesCloud);
+ let busy=false,formToken=0;
+ const openedPast=new Set();
+
+ function me(){
+   const id=typeof myWorkerId=='function'?String(myWorkerId()||''):'';
+   const w=id?(D.workers||[]).find(x=>String(x.id)==id):null;
+   let name=w?String(w.name||'').trim():'';
+   if(!name){const u=(D.users||[]).find(u=>String(u.id||'').toLowerCase()==ME());name=u&&u.name?String(u.name).trim():''}
+   return {name:name||'Team member',email:ME()};
+ }
+ const displayName=n=>{const s=String(n||'').trim();return /^\s*(colt|dad)\b/i.test(s)?'Central Plumbing':(s||'Team member')};
+ const canEdit=n=>!!n&&!isBilling()&&(isAdmin()||!!(ME()&&String(n.createdBy||'').toLowerCase()==ME()));
+ const find=id=>SN.find(n=>n&&n.id==id);
+ const sorted=L=>L.slice().sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+
+ window.onScheduleNotesData=L=>{
+   SN=Array.isArray(L)?L.filter(n=>n&&n.id&&validDate(n.date)):[];
+   if(tab=='jobs'||tab=='cal'||(isBilling()&&tab=='bhours'))rerenderSoon();
+ };
+
+ function visible(){
+   let L=SN.filter(n=>n&&validDate(n.date));
+   if(jf.range=='unsched'||jf.range=='ready'||jf.status=='__arch')return [];
+   const t=today();
+   if(jf.date)L=L.filter(n=>n.date==jf.date);
+   if(jf.range=='today')L=L.filter(n=>n.date==t);
+   if(jf.range=='week'){
+     const ws=weekStart(new Date()),we=new Date(ws);we.setDate(we.getDate()+7);
+     const a=ymd(ws),b=ymd(we);L=L.filter(n=>n.date>=a&&n.date<b);
+   }
+   const q=String(jf.q||'').trim().toLowerCase();
+   if(q)L=L.filter(n=>(String(n.text||'')+' '+displayName(n.createdByName)).toLowerCase().includes(q));
+   return sorted(L);
+ }
+ function card(n,showDate){
+   const id=esc(n.id);
+   return '<div class="sn-note" data-note="'+id+'"><div class="sn-head">Note / reminder'+(showDate?' · '+esc(jobDayLabel(n.date,today())):'')+'</div>'+
+     '<div class="sn-text">'+esc(n.text)+'</div><div class="sn-foot"><span>Added by '+esc(displayName(n.createdByName))+'</span>'+
+     (canEdit(n)?'<span class="sn-actions"><button type="button" class="btn sm s" data-sn="edit" data-id="'+id+'">Edit</button><button type="button" class="btn sm s" data-sn="delete" data-id="'+id+'">Delete</button></span>':'')+
+     '</div></div>';
+ }
+ window.snDays=()=>[...new Set(visible().map(n=>n.date))];
+ window.snDayHtml=k=>visible().filter(n=>n.date==k).map(n=>card(n,false)).join('');
+ window.snOpenPast=()=>[...openedPast].some(k=>SN.some(n=>n.date==k))||!!(jf.date&&window.snDayHtml(jf.date));
+
+ window.snOpen=function(id){
+   if(!allowed())return;
+   const n=id?find(id):null;
+   if(id&&(!n||!canEdit(n)))return;
+   const date=n?n.date:today();
+   const token=++formToken;
+   modal('<form id="sn-form" data-token="'+token+'"><h2 style="margin-top:0">'+(n?'Edit note / reminder':'Add note / reminder')+'</h2>'+
+    '<p style="color:var(--m);margin-top:0">Everyone on the team will see this on Jobs and on the Schedule calendar.</p>'+
+    '<label for="sn_text">Note</label><textarea id="sn_text" rows="4" maxlength="1000" required placeholder="For example: Water shutoff on Main Street this morning">'+esc(n?n.text:'')+'</textarea>'+
+    '<label for="sn_date">Date to show on schedule</label><input id="sn_date" type="date" required value="'+esc(date)+'">'+
+    '<div id="sn_error" role="alert" style="color:#b03a2e;margin-top:8px"></div>'+
+    '<div class="sn-formbtns"><button type="submit" class="btn" id="sn_save">Save note</button><button type="button" class="btn s" onclick="modal()">Cancel</button></div></form>');
+   const f=document.getElementById('sn-form');
+   f.addEventListener('submit',async e=>{
+     e.preventDefault();
+     if(busy)return;
+     const err=msg=>{const el=f.querySelector('#sn_error');if(el)el.textContent=msg};
+     const text=f.querySelector('#sn_text').value.trim().slice(0,1000);
+     const d=f.querySelector('#sn_date').value;
+     if(!text){err('Please type a note first.');f.querySelector('#sn_text').focus();return}
+     if(!validDate(d)){err('Please choose a date.');return}
+     if(!allowed())return;
+     if(n&&!canEdit(find(n.id))){err('You can no longer edit this note.');return}
+     busy=true;const b=f.querySelector('#sn_save');b.disabled=true;
+     try{
+       const now=new Date().toISOString();
+       if(n){await write('update',n.id,{text,date:d,updatedAt:now,updatedBy:ME()})}
+       else{const m=me();await write('add','',{id:'sn'+uid()+uid(),text,date:d,createdBy:m.email,createdByName:m.name,createdAt:now})}
+       if(d<today())openedPast.add(d);
+       if(f.isConnected)modal();
+       renderSoonAfterClose();
+     }catch(ex){err('Could not save the note. Please try again. '+(ex&&ex.message?ex.message:''))}
+     finally{busy=false;b.disabled=false}
+   });
+ };
+ function renderSoonAfterClose(){setTimeout(()=>{if(tab=='jobs'||tab=='cal'){if(document.getElementById('modal').innerHTML)window._pendingRender=true;else render()}},50)}
+
+ async function write(kind,id,data){
+   if(window.cpScheduleNotes){
+     if(kind=='add')await window.cpScheduleNotes.add(data);
+     else if(kind=='update')await window.cpScheduleNotes.update(id,data);
+     else await window.cpScheduleNotes.del(id);
+     // Live listener normally updates SN; keep the local view current as well.
+     apply(kind,id,data);
+     return;
+   }
+   if(window.cpScheduleNotesCloud)throw new Error('Still connecting. Please try again in a moment.');
+   apply(kind,id,data);
+   try{localStorage.setItem('cp-schedule-notes-local',JSON.stringify(SN))}catch(e){}
+ }
+ function apply(kind,id,data){
+   if(kind=='add'){if(!find(data.id))SN.push({...data})}
+   else if(kind=='update'){const n=find(id);if(n)Object.assign(n,data)}
+   else SN=SN.filter(n=>n.id!=id);
+ }
+ document.addEventListener('click',async e=>{
+   if(tab=='cal'&&e.target.closest&&e.target.closest('#app .sn-note,#app .sn-cal'))e.stopPropagation();
+   const more=e.target.closest&&e.target.closest('[data-sn-more]');
+   if(more){cal.sel=more.dataset.snMore;render();return}
+   const view=e.target.closest&&e.target.closest('[data-sn-view]');
+   if(view){showNote(view.dataset.snView);return}
+   const b=e.target.closest&&e.target.closest('[data-sn]');if(!b)return;
+   const n=find(b.dataset.id);if(!n||!canEdit(n))return;
+   const detail=b.closest('.sn-detail');
+   if(b.dataset.sn=='edit'){
+     if(detail){
+       // Replace the detail popup with the edit form, reusing the same history entry.
+       const prevModal=modal;
+       modal=function(h){if(!h)return prevModal.apply(this,arguments);detail.innerHTML=h};
+       try{snOpen(n.id)}finally{modal=prevModal}
+     }else snOpen(n.id);
+     return;
+   }
+   if(b.dataset.sn=='delete'){
+     if(!confirm('Delete this note?'))return;
+     b.disabled=true;
+     try{await write('delete',n.id);if(detail&&detail.isConnected){modal();renderSoonAfterClose()}else render()}
+     catch(ex){b.disabled=false;alert('Could not delete the note. Please try again.')}
+   }
+ },true);
+
+ const prevJobs=V.jobs;
+ V.jobs=function(){
+   let h=prevJobs.apply(this,arguments);
+   if(!allowed())return h;
+   const btn='<button type="button" class="btn s sn-add" id="sn-add" onclick="snOpen()">Add note / reminder</button>';
+   const job='<div style="flex:0"><button class="btn" onclick="editJob()">+ Job</button></div>';
+   if(h.includes(job))return h.replace(job,()=>'<div class="sn-addcol" style="flex:0"><button class="btn" onclick="editJob()">+ Job</button>'+btn+'</div>');
+   // Techs cannot add jobs, but can add shared schedule notes.
+   const tpl=document.createElement('template');tpl.innerHTML=h;
+   const date=[...tpl.content.querySelectorAll('input[type=date]')].find(x=>(x.getAttribute('onchange')||'').includes('jf.date'));
+   const row=date&&date.closest('.row');
+   if(row){const div=document.createElement('div');div.className='sn-techadd';div.innerHTML=btn;row.insertAdjacentElement('afterend',div)}
+   return tpl.innerHTML;
+ };
+
+ // Schedule calendar: same shared notes in every view, independent of Jobs tab filters.
+ function calNotes(k){return sorted(SN.filter(n=>n&&validDate(n.date)&&n.date==k))}
+ function showNote(id){
+   if(isBilling())return;
+   const n=find(id);if(!n)return;
+   modal('<div class="sn-detail"><h2 style="margin-top:0">Schedule note</h2>'+card(n,true)+'<button type="button" class="btn s" onclick="modal()">Close</button></div>');
+ }
+ function monthChips(L,k){
+   const chips=L.slice(0,2).map(n=>'<button type="button" class="sn-cal sn-chip" data-sn-view="'+esc(n.id)+'" data-note="'+esc(n.id)+'" aria-label="Note / reminder: '+esc(n.text)+'">'+esc(n.text)+'</button>').join('');
+   return chips+(L.length>2?'<button type="button" class="sn-cal sn-chip" data-sn-more="'+esc(k)+'">+'+(L.length-2)+' more notes</button>':'');
+ }
+ const prevCal=V.cal;
+ if(prevCal)V.cal=function(){
+   const h=prevCal.apply(this,arguments);
+   if(isBilling()||!SN.length||(window.cpScheduleNotesCloud&&!window.userEmail))return h;
+   const tpl=document.createElement('template');tpl.innerHTML=h;
+   const root=tpl.content;
+   const afterHead=(c,html)=>{
+     let anchor=c.querySelector(':scope > .cdh, :scope > .mcn');
+     if(!anchor){c.insertAdjacentHTML('afterbegin',html);return}
+     const next=anchor.nextElementSibling;
+     if(next&&next.classList.contains('holtag'))anchor=next;
+     anchor.insertAdjacentHTML('afterend',html);
+   };
+   const calCard=[...root.querySelectorAll('.card')].find(c=>c.getAttribute('style')=='padding:8px');
+   const weekList=()=>{
+     const a=ymd(weekStart(new Date(cal.d+'T00:00'))),b=addDays(a,7);
+     const L=SN.filter(n=>n&&validDate(n.date)&&n.date>=a&&n.date<b).sort((x,y)=>x.date.localeCompare(y.date)||String(x.createdAt||'').localeCompare(String(y.createdAt||'')));
+     return L.map(n=>card(n,true)).join('');
+   };
+   if(cal.v=='day'){
+     const L=calNotes(cal.d),dv=root.querySelector('.cday');
+     if(L.length&&dv)dv.insertAdjacentHTML('beforebegin','<div class="sn-cal sn-calday">'+L.map(n=>card(n,false)).join('')+'</div>');
+   }else if(cal.v=='week'){
+     root.querySelectorAll('.cweek .cd[data-day]').forEach(c=>{const L=calNotes(c.dataset.day);if(L.length)afterHead(c,L.map(n=>card(n,false)).join(''))});
+   }else if(cal.v=='crew'||cal.v=='myweek'){
+     const html=weekList();
+     if(html&&calCard)calCard.insertAdjacentHTML('afterbegin','<div class="sn-cal sn-calday">'+html+'</div>');
+   }else{
+     root.querySelectorAll('.mc[data-day],.cmonth .cm[data-day]').forEach(c=>{const L=calNotes(c.dataset.day);if(L.length)afterHead(c,monthChips(L,c.dataset.day))});
+     const md=root.querySelector('.mday > div:last-child');
+     const L=calNotes(cal.sel);
+     if(md&&L.length)md.insertAdjacentHTML('afterbegin',L.map(n=>card(n,false)).join(''));
+   }
+   return tpl.innerHTML;
+ };
+
+ // Billing has a separate, read-only Hours screen and no Jobs tab.
+ const prevBilling=V.bhours;
+ if(prevBilling)V.bhours=function(){
+   const h=prevBilling.apply(this,arguments);
+   if(!isBilling())return h;
+   const t=today(),L=SN.filter(n=>n.date>=t).sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+   if(!L.length)return h;
+   return '<div class="card noprint sn-billing"><h2>Schedule notes</h2>'+L.map(n=>card(n,true)).join('')+'</div>'+h;
+ };
+})();
+</script>
+<style>
+.sn-addcol{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.sn-techadd{margin-top:10px}
+.sn-note{background:#fff8d6;border:1px solid #efdf9b;border-left:5px solid #d9ad22;border-radius:8px;padding:10px 12px;margin:0 0 12px;color:#3d3210;min-width:0}
+.sn-head{font-size:11px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:#765c0c}
+.sn-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;margin:4px 0 6px}
+.sn-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px;color:#6d5a22}
+.sn-actions{display:flex;gap:4px}.sn-actions .btn{margin:0}
+.sn-chip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:normal;text-overflow:ellipsis;white-space:normal;box-sizing:border-box;width:100%;max-width:100%;margin:3px 0 0;padding:2px 2px;background:#fff8d6;border:1px solid #efdf9b;border-left:3px solid #d9ad22;border-radius:4px;color:#3d3210;font:inherit;font-size:10px;line-height:1.2;text-align:left;cursor:pointer}
+.cweek .sn-note{padding:6px 8px;border-left-width:4px;margin:0 0 6px;cursor:default}
+.cweek .sn-note .sn-head{font-size:10px}
+.cweek .sn-note .sn-text{font-size:13px;margin:2px 0 4px}
+#sn-form textarea,#sn-form input{width:100%;box-sizing:border-box}
+#sn-form textarea{resize:vertical}
+.sn-formbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+</style>
+<script>
+/* ===================== Return to job after invoicing ===================== */
+(function(){
+ let ctx=null;
+ const box=()=>document.getElementById('modal');
+ const sheets=()=>[...document.querySelectorAll('#modal > .modal')];
+
+ function capture(jid,fromJob){
+   const ss=sheets();
+   const js=ss.find(s=>s.dataset.cpJob==String(jid))||ss.find(s=>s.querySelector('#jd'));
+   return {jid:String(jid||''),pageY:_sheetLocks?_sheetY:(window.scrollY||0),sheetY:js?js.scrollTop:0,fromJob:!!fromJob};
+ }
+ {const prev=editJob;editJob=function(id,fq){
+   const r=prev.apply(this,arguments);
+   const ss=sheets(),top=ss[ss.length-1];
+   if(id&&top)top.dataset.cpJob=String(id);
+   return r;
+ }}
+
+ function returnJob(jid){
+   if(!jid||!J(jid)||!isAdmin())return false;
+   const b=box(),c=ctx&&ctx.jid==String(jid)?ctx:null;
+   const pageY=c?c.pageY:(_sheetLocks?_sheetY:(window.scrollY||0));
+   tab='jobs';view=null;window._pendingRender=false;
+   const reuse=_sheetLocks>0;
+   const oldPush=cpSheetPushHist,oldLock=cpLockScroll;
+   b.innerHTML='';
+   render();
+   if(reuse){
+     _sheetY=pageY;
+     cpSheetPushHist=function(){if(!_sheetPushed)oldPush()};
+     cpLockScroll=function(){if(!_sheetLocks)oldLock()};
+   }else window.scrollTo(0,pageY);
+   try{editJob(jid)}
+   finally{cpSheetPushHist=oldPush;cpLockScroll=oldLock}
+   const ss=sheets(),top=ss[ss.length-1];
+   if(top&&c)top.scrollTop=c.sheetY||0;
+   ctx=null;
+   return true;
+ }
+ window.irBackToJob=function(jid){return returnJob(jid)};
+
+ const linked=i=>!!(i&&i.job&&J(i.job)&&isAdmin());
+ const activeInvoice=id=>{const i=IV(id);return linked(i)&&ctx&&ctx.fromJob&&ctx.jid==String(i.job)?i:null};
+
+ // Remember where an invoice was opened before existing handlers close the job sheet.
+ document.addEventListener('click',e=>{
+   const b=e.target.closest&&e.target.closest('[onclick]');if(!b)return;
+   const oc=b.getAttribute('onclick')||'';
+   const m=oc.match(/^modalClear\(\);invFromJob\('([^']+)'\)$/);
+   if(m){
+     // Keep the same sheet/history entry while switching from a finished job to its invoice.
+     e.preventDefault();e.stopImmediatePropagation();
+     if(window.cpInvShown&&!window.cpInvShown())return;
+     const jid=m[1],c=capture(jid,true),ss=sheets();
+     // Open the invoice through the normal path using a non-navigating replacement.
+     pending=c;
+     switchFromJob(jid);
+     return;
+   }
+   const ce=b.closest('#modal > .modal');
+   if(ce&&ce.dataset.cpInvoiceJob&&oc=='modal()'){
+     e.preventDefault();e.stopImmediatePropagation();
+     returnJob(ce.dataset.cpInvoiceJob);
+   }
+ },true);
+
+ let pending=null;
+ function replaceSheets(open){
+   const b=box(),ss=sheets();
+   if(!ss.length&&!_sheetLocks){return open()}
+   // Preserve existing history and scroll locking while replacing the current sheet.
+   const push=cpSheetPushHist,lock=cpLockScroll;
+   b.innerHTML='';
+   cpSheetPushHist=function(){if(!_sheetPushed)push()};
+   cpLockScroll=function(){if(!_sheetLocks)lock()};
+   try{return open()}finally{cpSheetPushHist=push;cpLockScroll=lock}
+ }
+
+ // The base creator closes the current sheet with modal(). Replace that brief close
+ // only when starting an invoice, so the browser never traverses away from Jobs.
+ function withPreservedSheet(fn){
+   const prevModal=modal;
+   let preserved=false;
+   modal=function(h){
+     if(!h&&!preserved){preserved=true;return}
+     if(h&&preserved){
+       preserved=false;
+       return replaceSheets(()=>prevModal(h));
+     }
+     return prevModal.apply(this,arguments);
+   };
+   try{return fn()}finally{modal=prevModal}
+ }
+
+ {const prev=invFromJob;invFromJob=function(jid){
+   const j=J(jid);if(!j)return prev.apply(this,arguments);
+   const ss=sheets(),top=ss[ss.length-1];
+   const c=pending&&pending.jid==String(jid)?pending:capture(jid,tab=='jobs'||!!(top&&top.dataset.cpJob==String(jid)));
+   pending=null;ctx=c;
+   if(j.invoice&&IV(j.invoice))return prev.apply(this,arguments);
+   if(ss.length){
+     const args=arguments,self=this;
+     return withPreservedSheet(()=>prev.apply(self,args));
+   }
+   return prev.apply(this,arguments);
+ }}
+
+ function switchFromJob(jid){
+   const j=J(jid);if(!j)return;
+   invFromJob(jid);
+ }
+
+ {const prev=viewInvoice;viewInvoice=function(id){
+   const i=IV(id);
+   if(linked(i)){
+     const ss=sheets(),top=ss[ss.length-1];
+     const fromJob=tab=='jobs'||!!(top&&top.dataset.cpJob==String(i.job));
+     if(fromJob||(tab!='invoices'&&ctx&&ctx.jid==String(i.job))){
+       if(fromJob&&!(ctx&&ctx.jid==String(i.job)&&top&&top.dataset.cpInvoiceJob))ctx=capture(i.job,true);
+     }else if(tab!='invoices')ctx=capture(i.job,false);
+     if(tab=='invoices'&&!view)ctx=capture(i.job,false);
+     if(ctx&&ctx.fromJob&&ctx.jid==String(i.job)&&(ss.length||_sheetLocks)){
+       // Show the invoice without sending the browser back through modal history.
+       const prevClear=modalClear;
+       modalClear=function(){
+         const b=box();if(b)b.innerHTML='';
+         if(_sheetLocks){_sheetLocks=1;cpUnlockScroll()}
+         // Keep the existing history entry for reopening the job.
+       };
+       try{return prev.apply(this,arguments)}finally{modalClear=prevClear}
+     }
+   }else ctx=null;
+   return prev.apply(this,arguments);
+ }}
+
+ {const prev=editInvoice;editInvoice=function(id,pre){
+   const r=prev.apply(this,arguments);
+   const jid=window._inv&&window._inv.job;
+   const ss=sheets(),top=ss[ss.length-1];
+   if(top&&jid&&J(jid)&&ctx&&ctx.fromJob&&ctx.jid==String(jid))top.dataset.cpInvoiceJob=String(jid);
+   else if(top&&jid&&J(jid)&&tab=='jobs'){ctx=capture(jid,true);top.dataset.cpInvoiceJob=String(jid)}
+   return r;
+ }}
+
+ {const prev=saveInvoice;saveInvoice=function(id){
+   const prevView=viewInvoice;
+   let saved=null;
+   viewInvoice=function(invId){
+     const i=IV(invId);
+     if(linked(i)&&(tab=='jobs'||(ctx&&ctx.fromJob&&ctx.jid==String(i.job)))){
+       // Keep the same part synchronization the original invoice view performs.
+       invSyncParts(i);saved=i;return;
+     }
+     return prevView.apply(this,arguments);
+   };
+   let r;
+   try{r=prev.apply(this,arguments)}finally{viewInvoice=prevView}
+   if(saved)returnJob(saved.job);
+   return r;
+ }}
+
+ {const prev=invoiceDoc;invoiceDoc=function(i){
+   let h=prev.apply(this,arguments);
+   if(linked(i)&&ctx&&ctx.fromJob&&ctx.jid==String(i.job)){
+     const jid=esc(i.job);
+     h=h.replace('<button class="btn s" onclick="view=null;render()">← Back</button>',()=>'<button class="btn s" onclick="irBackToJob(\''+jid+'\')">← Back to job</button>');
+     const marker='<button class="btn s" onclick="go(\'jobs\');editJob(\''+i.job+'\')">';
+     const a=h.indexOf(marker);
+     if(a>=0){const z=h.indexOf('</button>',a);if(z>=0)h=h.slice(0,a)+h.slice(z+9)}
+   }
+   return h;
+ }}
+
+ {const prev=docDoPrint;docDoPrint=function(){
+   const i=window._docKind=='invoice'?activeInvoice(window._docId):null;
+   if(!i)return prev.apply(this,arguments);
+   const oldPrint=window.print;
+   window.print=function(){
+     window.print=oldPrint;
+     try{return oldPrint.apply(this,arguments)}
+     finally{setTimeout(()=>{document.body.classList.remove('cp-docprint');if(tab=='invoices'&&view==i.id)returnJob(i.job)},550)}
+   };
+   return prev.apply(this,arguments);
+ }}
+
+ {const prev=docShare;docShare=async function(kind,id){
+   const i=kind=='invoice'?activeInvoice(id):null;
+   if(!i)return prev.apply(this,arguments);
+   const nav=navigator,own=Object.prototype.hasOwnProperty.call(nav,'share'),old=nav.share;
+   let cancelled=false,patched=false;
+   if(typeof old=='function'){
+     try{nav.share=async function(){try{return await old.apply(nav,arguments)}catch(e){if(e&&e.name=='AbortError')cancelled=true;throw e}};patched=true}catch(e){}
+   }
+   try{
+     const r=await prev.apply(this,arguments);
+     if(!cancelled&&tab=='invoices'&&view==id)returnJob(i.job);
+     return r;
+   }finally{
+     if(patched){if(own)nav.share=old;else delete nav.share}
+   }
+ }}
+
+ {const prev=docSavePdf;docSavePdf=function(kind,id){
+   const i=kind=='invoice'?activeInvoice(id):null;
+   const r=prev.apply(this,arguments);
+   const msg=document.getElementById('docmsg');
+   if(i&&msg&&/PDF saved/.test(msg.textContent))returnJob(i.job);
+   return r;
+ }}
+
+ {const prev=setInvSt;setInvSt=function(id,s){
+   const i=activeInvoice(id),r=prev.apply(this,arguments);
+   if(i)returnJob(i.job);return r;
+ }}
+ {const prev=savePay;savePay=function(id){
+   const i=IV(id),before=i?(i.payments||[]).length:0;
+   const target=activeInvoice(id),r=prev.apply(this,arguments);
+   if(target&&(target.payments||[]).length>before)returnJob(target.job);
+   return r;
+ }}
+})();
+</script>
+<script>
+/* ===================== Hide invoicing unless an owner turns it on ===================== */
+(function(){
+ const shown=()=>!!(D&&D.settings&&D.settings.showInvoicing===true);
+ window.cpInvShown=shown;
+
+ const sales=GROUPS.sales,prevSales=sales.subs;
+ sales.subs=()=>prevSales().filter(s=>shown()||s[0]!='invoices');
+
+ window.cpSetInvoicing=function(on){
+   if(!isOwner())return;
+   D.settings.showInvoicing=!!on;
+   save();render();
+ };
+
+ {const prev=V.settings;V.settings=function(){
+   let h=prev.apply(this,arguments);
+   if(isOwner())h='<div class="card noprint" id="cp-invoicing-settings"><h2>Invoicing</h2>'+
+     '<label class="tiptog" for="cp_show_invoicing" style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--t)"><input type="checkbox" role="switch" id="cp_show_invoicing" style="width:auto" '+(shown()?'checked':'')+' onchange="cpSetInvoicing(this.checked)"> Show invoicing</label>'+
+     '<p style="color:var(--m);font-size:13px;margin:8px 0 0">Off by default. Turn this on to show invoicing again for the whole company. Existing invoices are kept either way.</p></div>'+h;
+   return h;
+ }}
+
+ const action=/\b(?:invFromJob|invFromQuote|viewInvoice|editInvoice|invDelAsk|invDelDo|invRestore|invPurge|delInvoice|payModal|savePay|delPay|setInvSt)\s*\(|\bgo\s*\(\s*['"]invoices['"]\s*\)|\binvTrashOn\s*=/;
+
+ function hide(root){
+   if(shown()||!root)return;
+   root.querySelectorAll('[onclick],[onchange],[href="#invoices"]').forEach(el=>{
+     if(!el.isConnected&&!root.contains(el))return;
+     const oc=(el.getAttribute('onclick')||'')+';'+(el.getAttribute('onchange')||'');
+     if(action.test(oc)||el.getAttribute('href')=='#invoices'){
+       if(el.tagName=='A'&&el.closest('td,.card')&&/viewInvoice\s*\(/.test(oc)){
+         // Keep historical report values readable without linking into invoicing.
+         if(tab=='reports'||(tab=='dash'&&el.closest('.card')&&/Profit report/.test(el.closest('.card').querySelector('h2')?.textContent||''))){
+           el.replaceWith(document.createTextNode(el.textContent));return;
+         }
+       }
+       if(el.closest('.rdycard')){el.closest('.rdycard').remove();return}
+       if(el.classList.contains('stat')){
+         const grid=el.parentElement;el.remove();
+         if(grid&&grid.classList.contains('grid')&&!grid.children.length)grid.remove();
+         return;
+       }
+       el.remove();
+     }
+   });
+   root.querySelectorAll('.rdycard,.pill.rdy').forEach(el=>{
+     if(el.classList.contains('rdycard')||/invoice/i.test(el.textContent))el.remove();
+   });
+   root.querySelectorAll('option').forEach(o=>{
+     if((o.value=='ready'&&/invoice/i.test(o.textContent))||(o.value=='Invoiced'&&!o.selected))o.remove();
+   });
+
+   root.querySelectorAll('.card').forEach(c=>{
+     const h=c.querySelector(':scope > h2');if(!h)return;
+     const title=h.textContent.trim();
+     if(title=='Invoice warranty'||title=='Outstanding A/R aging'){c.remove();return}
+     if(title=='Quotes & invoices (printed)')h.textContent='Quotes (printed)';
+     if(title.startsWith('Profit report')){
+       [...c.children].forEach(el=>{
+         if(el.tagName=='H3'&&(el.textContent.trim()=='By invoice'||el.textContent.trim().startsWith('Jobs not invoiced yet'))){
+           let n=el.nextElementSibling;el.remove();if(n&&n.matches('.tw'))n.remove();
+         }else if(el.tagName=='P'&&/draft invoice/.test(el.textContent))el.remove();
+       });
+     }
+   });
+   root.querySelectorAll('.stat .k').forEach(k=>{
+     if(/^(Outstanding A\/R|Invoiced \(sent)/.test(k.textContent.trim()))k.closest('.stat').remove();
+   });
+   root.querySelectorAll('label').forEach(l=>{
+     const tn=l.childNodes.length&&l.firstChild.nodeType==3?l.firstChild:null;
+     if(tn&&tn.nodeValue.trim()=='Terms printed on quotes & invoices')tn.nodeValue='Terms printed on quotes ';
+   });
+   const tips={
+     'Your shop address. Prints on quotes and invoices. Leave blank to skip.':'Your shop address. Prints on quotes. Leave blank to skip.',
+     'Your plumbing license number. Prints on quotes and invoices.':'Your plumbing license number. Prints on quotes.',
+     'This text prints at the bottom of every quote and invoice.':'This text prints at the bottom of every quote.',
+     'Default sales tax percent for new quotes and invoices.':'Default sales tax percent for new quotes.'
+   };
+   root.querySelectorAll('[data-tip]').forEach(el=>{const t=el.getAttribute('data-tip');if(tips[t])el.setAttribute('data-tip',tips[t])});
+   // Reword leftover invoice wording in reports and tips (display only).
+   const words=[["Counts every invoice that's been","Counts every bill that's been"],['= invoice amounts before tax.','= amounts billed before tax.'],['the part cost on the quote/invoice','the part cost on the quote'],['Draft invoices are','Draft bills are'],['payments received on invoices','payments received'],['Quotes, invoices and your customer list.','Quotes and your customer list.'],['No sent invoices yet.','Nothing billed yet.'],['Prints on quotes and invoices.','Prints on quotes.'],['matches the timesheets and invoices.','matches the timesheets.'],['quotes or invoices.','or quotes.'],['Invoices with no part costs','Bills with no part costs'],['Invoiced (billed)','Billed'],['No prices, costs, invoices, reports','No prices, costs, reports'],['No pay, prices, quotes, invoices or editing','No pay, prices, quotes or editing'],['profit, invoices, reports, settings','profit, reports, settings']];
+   const fixWords=str=>{let v=str;for(const [a,b] of words)if(v.includes(a))v=v.split(a).join(b);return v};
+   {const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(/invoic/i.test(n.nodeValue)){const v=fixWords(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}}
+   root.querySelectorAll('[data-tip]').forEach(el=>{const t=el.getAttribute('data-tip'),v=fixWords(t);if(v!==t)el.setAttribute('data-tip',v)});
+   root.querySelectorAll('th,b').forEach(k=>{if(k.childNodes.length===1&&k.firstChild.nodeType===3&&k.textContent.trim()==='Invoiced')k.firstChild.nodeValue='Billed'});
+   root.querySelectorAll('.stat .k').forEach(k=>{
+     if(k.childNodes.length===1&&k.firstChild.nodeType===3&&/^Invoiced \(\d+\)$/.test(k.textContent.trim()))k.firstChild.nodeValue=k.textContent.replace('Invoiced','Billed');
+   });
+   root.querySelectorAll('.jbill small').forEach(el=>{
+     const t=el.textContent;
+     if(t.endsWith(' Change the rate on the invoice if needed.'))el.textContent=t.replace(' Change the rate on the invoice if needed.','');
+   });
+   root.querySelectorAll('.card p').forEach(p=>{
+     if(tab=='settings'&&p.textContent.includes('includes invoices, team, checklists')){
+       p.textContent=p.textContent.replace('includes invoices, team, checklists','includes team records, checklists');
+     }
+   });
+
+   if(tab=='help'){
+     root.querySelectorAll('details').forEach(d=>{
+       const s=d.querySelector('summary');const title=s?s.textContent.trim():'';
+       if(title=='Invoices and payments'||title=='Deleting invoices and the trash'){d.remove();return}
+       if(title=='Printing quotes and invoices')s.textContent='Printing quotes';
+     });
+     root.querySelectorAll('li').forEach(li=>{
+       const t=li.textContent;
+       if(t=='Tap Create invoice when the work is done.'||/Draft invoices are not counted/.test(t))li.remove();
+       else if(/invoic/i.test(t)){
+         const nt=t
+           .replace(', overdue invoices','')
+           .replace('Open the quote or invoice and tap','Open the quote and tap')
+           .replace(' Everything here prints on quotes and invoices.',' Everything here prints on quotes.')
+           .replace('Everything here prints on quotes and invoices.','Everything here prints on quotes.')
+           .replace(' Create invoice offers a labor line with those hours at your labor rate; you can edit it.','')
+           .replace('Email / Share on an invoice or quote.','Email / Share on a quote.');
+         if(nt!==t)li.textContent=nt;
+       }
+     });
+     root.querySelectorAll('input[placeholder]').forEach(i=>{if(i.placeholder=='Search help (e.g. invoice, photo, clock)')i.placeholder='Search help (e.g. quote, photo, clock)'});
+   }
+ }
+ function all(){
+   if(shown())return;
+   ['nav','app','modal','bnav'].forEach(id=>hide(document.getElementById(id)));
+ }
+ {const prev=render;render=function(){
+   if(!shown()&&tab=='invoices'){tab='dash';view=null}
+   if(!shown()&&typeof jf!='undefined'&&jf.range=='ready')jf.range='all';
+   document.body.classList.toggle('cp-invoff',!shown());
+   const r=prev.apply(this,arguments);
+   all();return r;
+ }}
+ const observer=new MutationObserver(()=>{if(!shown())all()});
+ ['nav','app','modal','bnav'].forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el,{childList:true,subtree:true})});
+
+ // Block stale or direct invoice actions while invoicing is hidden.
+ const block=()=>{alert('Invoicing is turned off.');};
+ {const p=invFromJob;invFromJob=function(){if(!shown())return block();return p.apply(this,arguments)}}
+ {const p=invFromQuote;invFromQuote=function(){if(!shown())return block();return p.apply(this,arguments)}}
+ {const p=viewInvoice;viewInvoice=function(){if(!shown())return block();return p.apply(this,arguments)}}
+ {const p=editInvoice;editInvoice=function(){if(!shown())return block();return p.apply(this,arguments)}}
+ {const p=saveInvoice;saveInvoice=function(){if(!shown())return block();return p.apply(this,arguments)}}
+ {const p=V.invoices;V.invoices=function(){if(!shown())return '';return p.apply(this,arguments)}}
+})();
+</script>
 <script type="module">
 /* ================================================================
    FIREBASE CONFIG — paste your config from Firebase Console here
@@ -2983,13 +3585,14 @@ const firebaseConfig = {
 };
 /* ================================================================ */
 const COMPANY='main';
+window.cpScheduleNotesCloud=!firebaseConfig.apiKey.startsWith('PASTE');
 // D key -> Firestore collection. priv = fields moved to an owner-only "<collection>_private" doc
 const SPEC={clients:{c:'clients'},workers:{c:'workers',priv:['rate','cost']},jobs:{c:'jobs',priv:['actual']},quotes:{c:'quotes',itemCost:true},time:{c:'timeEntries'},parts:{c:'parts',priv:['cost','lastCost','markup','kearney','kearneyCost','mk']},templates:{c:'templates',itemCost:true},invoices:{c:'invoices',itemCost:true},recurring:{c:'recurring'},checklistTemplates:{c:'checklistTemplates'},users:{c:'users'},notes:{c:'notes'},leads:{c:'leads'},messages:{c:'messages'},priceImports:{c:'priceImports'},orders:{c:'orderItems'},used:{c:'partsUsed'},pto:{c:'ptoRequests'},holidays:{c:'holidays'},invTrash:{c:'invoiceTrash',itemCost:true},rlist:{c:'restockLists'}};
 // what techs may write: collection -> owner field that must equal their email, and whether they may delete
 const TECHW={time:{f:'email',del:false},notes:{f:'by',del:false},leads:{f:'by',del:false},orders:{f:'by',del:true},used:{f:'by',del:true},pto:{f:'by',del:true}};
 const SCHEMA=3; // v3: split part/quote/invoice/template costs into *_private so managers never read them
 const PUB_KEYS=['company','phone','email','rate','fee','tax','address','terms','quoteValidDays','license','payMethods','invoiceWarranty'];
-const pubPayload=D=>{const S=D.settings||{},o=Object.fromEntries(PUB_KEYS.map(k=>[k,S[k]??'']));o.seq=D.seq||{i:1001};return o};
+const pubPayload=D=>{const S=D.settings||{},o=Object.fromEntries(PUB_KEYS.map(k=>[k,S[k]??'']));o.seq=D.seq||{i:1001};if(typeof S.showInvoicing==='boolean')o.showInvoicing=S.showInvoicing;return o};
 const MANAGER_SKIP=new Set(['priceImports']); // owner-only collections managers must not read or write
 function scrubFinancial(D,role){if(!D||role==='owner')return D;
   (D.workers||[]).forEach(w=>{delete w.rate;delete w.cost});
@@ -3025,7 +3628,7 @@ async function start(){
   let auth;try{auth=A.initializeAuth(app,{persistence:[A.indexedDBLocalPersistence,A.browserLocalPersistence]})}catch(e){auth=A.getAuth(app)}
   let db; try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
   const co=F.doc(db,'companies',COMPANY), metaRef=F.doc(co,'settings','main'), pubRef=F.doc(co,'settings','public');
-  let noteUnsubs=[];let taskUnsubs=[]; // team tasks listeners (companies/main/tasks), outside unsubs // owner-notes listeners live outside unsubs (listen() resets unsubs)
+  let noteUnsubs=[];let taskUnsubs=[];let scheduleNotesUnsubs=[]; // team tasks listeners (companies/main/tasks), outside unsubs // owner-notes listeners live outside unsubs (listen() resets unsubs)
   let unsubs=[], last={}, applying=false, ready=false, role=null, me='';
   const pubM={}, privM={};
 
@@ -3109,7 +3712,7 @@ async function start(){
     if(role==='owner'){
       for(const k in SPEC){listenCol(k,F.collection(co,SPEC[k].c));if(SPEC[k].priv||SPEC[k].itemCost)listenCol(k,F.collection(co,SPEC[k].c+'_private'),true)}
       const mm=srvReg();unsubs.push(F.onSnapshot(metaRef,{includeMetadataChanges:true},s=>{mm(s);if(!s.exists())return;const D=getD(),m=s.data();if(m.settings)D.settings=m.settings;if(m.seq)D.seq=Object.assign({i:1001},m.seq);last.meta=stable(meta(D));apply(D,s)},err));
-      unsubs.push(F.onSnapshot(pubRef,s=>{if(!s.exists()||role!=='owner')return;const D=getD(),p=s.data()||{};if(p.seq)D.seq=Object.assign(D.seq||{i:1001},p.seq);PUB_KEYS.forEach(k=>{if(p[k]!=null&&p[k]!=='')D.settings[k]=p[k]});apply(D,s)},()=>{}));
+      unsubs.push(F.onSnapshot(pubRef,s=>{if(!s.exists()||role!=='owner')return;const D=getD(),p=s.data()||{};if(p.seq)D.seq=Object.assign(D.seq||{i:1001},p.seq);PUB_KEYS.forEach(k=>{if(p[k]!=null&&p[k]!=='')D.settings[k]=p[k]});if(typeof p.showInvoicing==='boolean')D.settings.showInvoicing=p.showInvoicing;apply(D,s)},()=>{}));
     }else if(role==='manager'){
       for(const k in SPEC){if(MANAGER_SKIP.has(k))continue;listenCol(k,F.collection(co,SPEC[k].c),false,k==='rlist')}
       const mm=srvReg();unsubs.push(F.onSnapshot(pubRef,{includeMetadataChanges:true},s=>{mm(s);if(!s.exists())return;const D=getD(),p=s.data()||{};Object.assign(D.settings,p);if(p.seq)D.seq=Object.assign({i:1001},p.seq);delete D.settings.laborCost;delete D.settings.seq;last.meta=stable(pubPayload(D));apply(D,s)},err));
@@ -3177,7 +3780,7 @@ async function start(){
     return {D,empty:!any}}
 
   A.onAuthStateChanged(auth,async u=>{
-    unsubs.forEach(x=>x());unsubs=[];noteUnsubs.forEach(x=>x());noteUnsubs=[];taskUnsubs.forEach(x=>x());taskUnsubs=[];window.cpTasks=null;ready=false;role=null;
+    unsubs.forEach(x=>x());unsubs=[];noteUnsubs.forEach(x=>x());noteUnsubs=[];taskUnsubs.forEach(x=>x());taskUnsubs=[];window.cpTasks=null;window.cpScheduleNotes=null;window.onScheduleNotesData&&window.onScheduleNotesData([]);scheduleNotesUnsubs.forEach(x=>x());scheduleNotesUnsubs=[];ready=false;role=null;
     window.userEmail=u?u.email:null;window.userRole=null;window.userWorkerId=null;window.userRestock=false;
     window.cpPush=null;window.cpNotes=null;
     if(!u){window.photoStore=window.localPhotoStore;if(fast){fast=null;localStorage.removeItem(SESS);setD(norm(blank()));render()}showLogin();return}
@@ -3199,6 +3802,13 @@ async function start(){
         taskUnsubs.push(F.onSnapshot(F.collection(co,'tasks'),s=>{window.onTasksData&&window.onTasksData(s.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn('tasks',e)));
         const TKd=id=>F.doc(co,'tasks',id);
         window.cpTasks={async add(t){const {id,...x}=t;await F.setDoc(TKd(id),x)},async update(id,p){await F.updateDoc(TKd(id),p)},async del(id){await F.deleteDoc(TKd(id))}};
+      }
+      { // shared schedule notes: separate collection; never touches jobs or time entries
+        scheduleNotesUnsubs.push(F.onSnapshot(F.collection(co,'scheduleNotes'),s=>{window.onScheduleNotesData&&window.onScheduleNotesData(s.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn('schedule notes',e)));
+        if(role!=='billing'){
+          const SNd=id=>F.doc(co,'scheduleNotes',id);
+          window.cpScheduleNotes={async add(n){const {id,...x}=n;await F.setDoc(SNd(id),x)},async update(id,p){await F.updateDoc(SNd(id),p)},async del(id){await F.deleteDoc(SNd(id))}};
+        }
       }
       window.cpNotes=null;
       if(role==='owner'){ // owner notes: companies/main/ownerNotes, private unless shared (see firestore.rules)

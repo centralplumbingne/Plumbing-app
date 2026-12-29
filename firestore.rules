@@ -1,6 +1,10 @@
 rules_version = '2';
 // Central Plumbing / Plumbing Ops — Firestore security rules
-// Owners: full access. Techs (listed in companies/main/users/{email} with role "tech"):
+// Owners: full access, including pay, cost, profit, markup, Notes, backups, and user roles.
+// Managers (users/{email}.role == "manager"): same operational access as owners, but NOT
+//   profit/cost/markup/pay, ownerNotes, workers_private/jobs_private/*_private, priceImports,
+//   settings/main (labor cost / full backup), or users writes.
+// Techs (listed in companies/main/users/{email} with role "tech"):
 //   read workers (names), checklist templates, public company info, their own assigned jobs,
 //   photos of their jobs, and their own time entries; write only their own time entries,
 //   job notes / checklist, photos on their jobs, customer notes on
@@ -16,56 +20,212 @@ service cloud.firestore {
         email() in ['cdbonser@gmail.com', 'thecentralplumber@gmail.com']
         || (exists(userPath(c)) && get(userPath(c)).data.role == 'owner'));
     }
-    // Staff = owners and techs. Billing users are NOT staff: they get no write access anywhere.
-    function isStaff(c) { return signedIn() && (isOwner(c) || (exists(userPath(c)) && get(userPath(c)).data.get('role', 'tech') != 'billing')); }
+    function isManager(c) {
+      return signedIn() && exists(userPath(c)) && get(userPath(c)).data.role == 'manager';
+    }
+    // Admin = owner or manager. Operational access only — not pay, cost, profit, markup, or Notes.
+    function isAdmin(c) { return isOwner(c) || isManager(c); }
+    // Staff = owners, managers, and techs. Billing users are NOT staff: they get no write access anywhere.
+    function isStaff(c) { return signedIn() && (isAdmin(c) || (exists(userPath(c)) && get(userPath(c)).data.get('role', 'tech') != 'billing')); }
     // Billing (view hours only): reads time entries, worker names and job number/customer name. Nothing else.
-    function isBilling(c) { return signedIn() && !isOwner(c) && exists(userPath(c)) && get(userPath(c)).data.get('role', '') == 'billing'; }
+    function isBilling(c) { return signedIn() && !isAdmin(c) && exists(userPath(c)) && get(userPath(c)).data.get('role', '') == 'billing'; }
+    function noPayCost(d) {
+      return !d.keys().hasAny(['cost', 'lastCost', 'markup', 'kearney', 'kearneyCost', 'mk', 'laborCost', 'rate', 'actual']);
+    }
     function jobPath(c, id) { return /databases/$(database)/documents/companies/$(c)/jobs/$(id); }
     function photoPath(c, id) { return /databases/$(database)/documents/companies/$(c)/photos/$(id); }
 
     match /companies/{c} {
       // Owners can read and write everything under the company.
-      match /{document=**} {
-        allow read, write: if isOwner(c);
+      // (except ownerNotes, which are private per owner; see below).
+      // Managers are NOT covered here: private/cost/pay collections stay owner-only.
+      match /{col}/{rest=**} {
+        allow read, write: if isOwner(c) && col != 'ownerNotes' && col != 'clientDetails'; // clientDetails: owners follow the whitelist below too
+      }
+
+      // Owner notes: private to the writer unless shared with the other owner(s).
+      // Shared notes are collaborative: any owner may edit text/type/items/done, but only the
+      // writer may delete, unshare, or change who wrote it. Techs and Billing never get access.
+      match /ownerNotes/{id} {
+        allow read: if isOwner(c) && (resource.data.by == email() || resource.data.shared == true);
+        allow create: if isOwner(c) && request.resource.data.by == email() && request.resource.data.shared is bool;
+        allow update: if isOwner(c) && request.resource.data.by == resource.data.by && (
+          resource.data.by == email()
+          || (resource.data.shared == true
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'type', 'items', 'done', 'doneBy', 'updatedAt', 'updatedBy',
+                   'remindAt', 'reminderSent', 'remindedAt'])));
+        allow delete: if isOwner(c) && resource.data.by == email();
       }
 
       // Each person can read their own team record (to learn their role).
+      // Managers may list non-owner logins (no role changes — writes stay owner-only).
       match /users/{uid} {
         allow get: if signedIn() && uid == email();
+        // Managers may list the team (the app hides owner emails). Writes stay owner-only.
+        allow read: if isAdmin(c);
       }
 
-      // Company name/phone for everyone on the team.
+      // Company name/phone (and other non-cost settings) for the team.
+      // Managers may update operational fields; laborCost is not allowed here.
       match /settings/public {
         allow get: if isStaff(c) || isBilling(c);
+        allow write: if isAdmin(c) && !('laborCost' in request.resource.data);
       }
 
       // Worker names/colors only (pay rates live in workers_private, owner-only).
       match /workers/{id} {
         allow read: if isStaff(c) || isBilling(c);
+        allow write: if isAdmin(c) && noPayCost(request.resource.data);
+      }
+
+      // Parts catalog NAMES only (no prices), mirrored by the owners' app for the Finish job checklist.
+      match /partNames/{id} {
+        allow read: if isStaff(c);
+        allow write: if isAdmin(c);
       }
 
       match /checklistTemplates/{id} {
         allow read: if isStaff(c);
+        allow write: if isAdmin(c);
+      }
+
+      // Closed days / holidays (docs named YYYY-MM-DD: {name, closed}). Every signed-in team login can read them
+      // (techs and billing see "Closed – Thanksgiving" on the schedule). Only owners write (covered by the owner rule above).
+      match /holidays/{day} {
+        allow read: if isStaff(c) || isBilling(c);
+        allow write: if isAdmin(c);
       }
 
       // Techs see only jobs they are assigned to, and may change only notes + checklist.
       match /jobs/{id} {
+        allow read: if isAdmin(c);
+        allow create: if isAdmin(c) && !('actual' in request.resource.data);
+        allow update: if isAdmin(c) && !('actual' in request.resource.data);
+        allow delete: if isAdmin(c);
         allow read: if isStaff(c) && email() in resource.data.techEmails;
         allow update: if isStaff(c) && email() in resource.data.techEmails
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['techNotes', 'checklist', 'updatedBy']);
+          && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['techNotes', 'checklist', 'updatedBy'])
+              // "Finish job": an assigned tech may move an open job to Completed, stamped with their own email
+              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['techNotes', 'checklist', 'updatedBy', 'status', 'finishedBy', 'finishedByName', 'finishedAt', 'restock', 'finishSummary'])
+                  && resource.data.get('status', '') in ['Scheduled', 'In Progress'] && request.resource.data.status == 'Completed'
+                  && request.resource.data.finishedBy == email() && request.resource.data.finishedAt is string
+                  && request.resource.data.get('finishedByName', '') is string
+                  // finish checklist: truck restock list (names + qty only, no prices) + counts
+                  && request.resource.data.get('restock', []) is list && request.resource.data.get('restock', []).size() <= 60
+                  && request.resource.data.get('finishSummary', {}) is map
+                  && request.resource.data.get('finishSummary', {}).keys().hasOnly(['restock', 'order', 'photos', 'photoSkip'])));
       }
 
       // Techs read/write only their own clock entries (no deleting).
+      // "Can add/edit own time" (workers/{id}.timeEdit, default on). When an owner turns it OFF for a tech,
+      // that tech can only clock in/out: new entries must be open and stamped with the current time,
+      // and the only later change allowed is setting the clock-out once (between clock-in and now).
+      function myWorker(c) { return get(userPath(c)).data.get('workerId', ''); }
+      function workerPath(c, w) { return /databases/$(database)/documents/companies/$(c)/workers/$(w); }
+      function timeLocked(c) {
+        return !isAdmin(c) && myWorker(c) != '' && exists(workerPath(c, myWorker(c)))
+          && get(workerPath(c, myWorker(c))).data.get('timeEdit', true) == false;
+      }
+      function isIso(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,3})?Z$'); }
+      function isoMs(s) {
+        return (timestamp.date(int(s[0:4]), int(s[5:7]), int(s[8:10]))
+          + duration.value(int(s[11:13]) * 3600 + int(s[14:16]) * 60 + int(s[17:19]), 's')).toMillis();
+      }
+      // clock time from the phone: no more than 5 min ahead of the server, or 30 min behind (offline sync)
+      function nowish(s) { return isIso(s) && isoMs(s) <= request.time.toMillis() + 300000 && isoMs(s) >= request.time.toMillis() - 1800000; }
       match /timeEntries/{id} {
+        allow read, write: if isAdmin(c);
         allow read: if isBilling(c);
         allow read: if isStaff(c) && resource.data.email == email();
-        allow create: if isStaff(c) && request.resource.data.email == email();
+        allow create: if isStaff(c) && request.resource.data.email == email()
+          && (!timeLocked(c)
+              || (request.resource.data.keys().hasOnly(['id', 'worker', 'job', 'kind', 'in', 'out', 'email', 'brk', 'back'])
+                  && request.resource.data.worker == myWorker(c)
+                  && request.resource.data.get('kind', '') in ['day', 'job']
+                  && request.resource.data.get('out', null) == null
+                  && nowish(request.resource.data.get('in', ''))));
         allow update: if isStaff(c) && resource.data.email == email()
-          && request.resource.data.email == email();
+          && request.resource.data.email == email()
+          && (!timeLocked(c)
+              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out', 'brk'])
+                  && resource.data.get('out', null) == null
+                  && isIso(request.resource.data.get('out', null))
+                  && isoMs(request.resource.data.out) <= request.time.toMillis() + 300000
+                  && isIso(resource.data.get('in', null))
+                  && isoMs(request.resource.data.out) >= isoMs(resource.data['in']))
+              // "Done for the day" while on lunch: a locked tech may only REMOVE brk from their own, already
+              // clocked-out lunch entry. Nothing else on the entry may change (in/out stay as they were).
+              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['brk'])
+                  && 'brk' in resource.data
+                  && !('brk' in request.resource.data)
+                  && resource.data.get('out', null) != null));
+      }
+
+      // Parts used on a job: any staff login on the job (locked techs too) logs lines; names + qty only, NO prices.
+      // Everyone may edit/delete their OWN lines for 24h after logging; owners (rule above) may change any line.
+      function puKeysOk(d) {
+        return d.keys().hasOnly(['id', 'jobId', 'text', 'qty', 'note', 'cat', 'by', 'byName', 'at', 'editedAt', 'techEmails', 'inActual'])
+          && d.text is string && d.text.trim().size() > 0 && d.text.size() <= 200
+          && d.qty is number && d.qty > 0 && d.qty <= 10000
+          && (!('note' in d) || (d.note is string && d.note.size() <= 300))
+          && (!('cat' in d) || d.cat is bool)
+          && (!('byName' in d) || (d.byName is string && d.byName.size() <= 80))
+          && d.techEmails is list && isIso(d.at);
+      }
+      function puFresh(d) { return isIso(d.at) && request.time.toMillis() < isoMs(d.at) + 86400000; }
+      match /partsUsed/{id} {
+        allow read, write: if isAdmin(c);
+        allow read: if isStaff(c) && email() in resource.data.techEmails;
+        allow create: if isStaff(c) && puKeysOk(request.resource.data)
+          && request.resource.data.by == email() && !('inActual' in request.resource.data)
+          && isoMs(request.resource.data.at) <= request.time.toMillis() + 300000
+          && isoMs(request.resource.data.at) >= request.time.toMillis() - 86400000
+          && email() in request.resource.data.techEmails
+          && email() in get(jobPath(c, request.resource.data.jobId)).data.techEmails;
+        allow update: if isStaff(c) && puKeysOk(request.resource.data)
+          && resource.data.by == email() && puFresh(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'qty', 'note', 'cat', 'editedAt', 'techEmails'])
+          && email() in request.resource.data.techEmails
+          && email() in get(jobPath(c, resource.data.jobId)).data.techEmails;
+        allow delete: if isStaff(c) && resource.data.by == email() && puFresh(resource.data)
+          && email() in get(jobPath(c, resource.data.jobId)).data.techEmails;
+      }
+
+      // Time-off requests (the Absence Request sheet). Any staff login (techs, clock-only techs, owners) files their OWN request;
+      // it must start 'pending'. They read only their own, and may withdraw one while it is still pending.
+      // Approve / deny / comments are owner-only (the owner rule above). No pay, rates or costs live here.
+      function ptoDay(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+      function ptoClock(s) { return s is string && (s == '' || s.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')); }
+      function ptoOk(d) {
+        return d.keys().hasOnly(['id', 'by', 'byName', 'worker', 'type', 'otherText', 'from', 'to', 'timeFrom', 'timeTo', 'reason',
+                                 'signature', 'signedAt', 'status', 'createdAt', 'shortNotice'])
+          && d.keys().hasAll(['id', 'by', 'byName', 'type', 'from', 'to', 'reason', 'signature', 'signedAt', 'status', 'createdAt'])
+          && d.type in ['Sick', 'Vacation', 'Bereavement', 'Time Off Without Pay', 'Military', 'Jury Duty', 'Maternity/Paternity', 'Other']
+          && ptoDay(d.from) && ptoDay(d.to) && d.to >= d.from
+          && ptoClock(d.get('timeFrom', '')) && ptoClock(d.get('timeTo', ''))
+          && (d.get('timeFrom', '') == '') == (d.get('timeTo', '') == '')
+          && d.byName is string && d.byName.size() <= 80
+          && d.get('otherText', '') is string && d.get('otherText', '').size() <= 80
+          && d.reason is string && d.reason.size() <= 600
+          && d.signature is string && d.signature.trim().size() > 0 && d.signature.size() <= 80
+          && isIso(d.signedAt) && isIso(d.createdAt)
+          && d.get('shortNotice', false) is bool
+          && d.status == 'pending';
+      }
+      match /ptoRequests/{id} {
+        allow read, write: if isAdmin(c);
+        allow read: if isStaff(c) && resource.data.by == email();
+        allow create: if isStaff(c) && ptoOk(request.resource.data)
+          && request.resource.data.by == email()
+          && request.resource.data.get('worker', '') == myWorker(c)
+          && isoMs(request.resource.data.createdAt) <= request.time.toMillis() + 300000
+          && isoMs(request.resource.data.createdAt) >= request.time.toMillis() - 86400000;
+        allow delete: if isStaff(c) && resource.data.by == email() && resource.data.status == 'pending';
       }
 
       // Customer notes on jobs: techs read notes on their jobs and add their own (no edits/deletes).
       match /notes/{id} {
+        allow read, write: if isAdmin(c);
         allow read: if isStaff(c) && email() in resource.data.techEmails;
         allow create: if isStaff(c)
           && request.resource.data.by == email()
@@ -73,16 +233,118 @@ service cloud.firestore {
           && email() in get(jobPath(c, request.resource.data.jobId)).data.techEmails;
       }
 
+      // Need to order: techs add items on jobs they are on, and may edit/delete their OWN items
+      // while still 'open'. Only owners (rule above) mark ordered/received. No prices allowed.
+      function ordKeysOk(d) {
+        return d.keys().hasOnly(['id', 'jobId', 'text', 'qty', 'note', 'by', 'byName', 'at', 'status', 'techEmails', 'fromFinish'])
+          && (!('fromFinish' in d) || d.fromFinish is bool)
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 200
+          && (!('note' in d) || (d.note is string && d.note.size() <= 300))
+          && (!('qty' in d) || d.qty == null || d.qty is number);
+      }
+      match /orderItems/{id} {
+        allow read, write: if isAdmin(c);
+        allow read: if isStaff(c) && email() in resource.data.techEmails;
+        allow create: if isStaff(c) && ordKeysOk(request.resource.data)
+          && request.resource.data.by == email()
+          && request.resource.data.status == 'open'
+          && email() in request.resource.data.techEmails
+          && email() in get(jobPath(c, request.resource.data.jobId)).data.techEmails;
+        allow update: if isStaff(c) && ordKeysOk(request.resource.data)
+          && resource.data.by == email() && resource.data.status == 'open'
+          && request.resource.data.by == email()
+          && request.resource.data.status == 'open'
+          && request.resource.data.jobId == resource.data.jobId
+          && email() in request.resource.data.techEmails
+          && email() in get(jobPath(c, resource.data.jobId)).data.techEmails;
+        allow delete: if isStaff(c) && resource.data.by == email() && resource.data.status == 'open'
+          && email() in get(jobPath(c, resource.data.jobId)).data.techEmails;
+      }
+
       // Leads: techs can create leads and see the ones they created; owners manage them.
       match /leads/{id} {
+        allow read, write: if isAdmin(c);
         allow read: if isStaff(c) && resource.data.by == email();
         allow create: if isStaff(c) && request.resource.data.by == email()
           && request.resource.data.status == 'New';
       }
       // Job number + customer name only, kept up to date by the owners' app. Read by Billing.
       match /billingJobs/{id} {
-        allow read: if isBilling(c);
+        allow read: if isBilling(c) || isAdmin(c);
+        allow write: if isAdmin(c);
       }
+      // Operational collections: managers have full access; cost/pay fields are rejected on write.
+      match /clients/{id} { allow read, write: if isAdmin(c); }
+      match /quotes/{id} { allow read, write: if isAdmin(c); }
+      match /invoices/{id} { allow read, write: if isAdmin(c); }
+      match /invoiceTrash/{id} { allow read, write: if isAdmin(c); } // deleted invoices kept 30 days
+
+      // Customer details for the crew (read-only). A copy of the customer list written by the owner and manager apps with an
+      // explicit list of fields; anything else (costs, prices, pay) is rejected. Techs can read every customer. Billing cannot.
+      match /clientDetails/{id} {
+        allow read: if isStaff(c);
+        allow create, update: if isAdmin(c)
+          && request.resource.data.keys().hasOnly(['id', 'name', 'phone', 'address', 'email', 'contact2', 'phone2', 'gate', 'notes', 'kind']);
+        allow delete: if isAdmin(c);
+      }
+      match /templates/{id} { allow read, write: if isAdmin(c); }
+      match /recurring/{id} { allow read, write: if isAdmin(c); }
+      match /messages/{id} { allow read, write: if isAdmin(c); }
+
+      // Restock lists (Jobs > Restock > Trailer / Shop). One doc per item. Owners and managers only; techs and billing get nothing.
+      // Names + quantity + who/when only. No prices (the allowed-key list in rlOk has no price fields).
+      function rlOk(d) {
+        return d.keys().hasOnly(['id', 'list', 'text', 'qty', 'by', 'byName', 'at', 'done', 'doneBy', 'doneAt', 'truck'])
+          && d.keys().hasAll(['id', 'list', 'text', 'qty'])
+          && (
+            (d.list in ['trailer', 'shop'] && !('truck' in d))
+            || (d.list == 'truck' && 'truck' in d && d.truck in ['colt', 'mark', 'jakoeby', 'dalton', 'other'])
+          )
+          && d.text is string && d.text.trim().size() > 0 && d.text.size() <= 200
+          && d.qty is number && d.qty > 0 && d.qty <= 10000
+          && (!('byName' in d) || (d.byName is string && d.byName.size() <= 80))
+          && (!('done' in d) || d.done is bool);
+      }
+      // Who may use the Restock screen: owners, managers, and ONE crew login at a time that an owner switches on
+      // (Team > Logins > "Can use Restock" sets restock = true on that person's own users/{email} record; only owners can write that record).
+      function isRestocker(c) {
+        return signedIn() && exists(userPath(c))
+          && get(userPath(c)).data.get('role', 'tech') == 'tech'
+          && get(userPath(c)).data.get('restock', false) == true;
+      }
+      function canRestock(c) { return isAdmin(c) || isRestocker(c); }
+      match /restockLists/{id} {
+        allow read, delete: if canRestock(c);
+        allow create, update: if canRestock(c) && rlOk(request.resource.data);
+      }
+
+      // Truck restock mirror (one doc per restock line, written by the owner/manager apps from job.restock).
+      // Lets a switched-on crew login see the truck list and tick items WITHOUT reading any job. Names + qty + job number only.
+      // Such a login may change only the tick fields of an existing line (never create, delete or edit the part).
+      function rtOk(d) {
+        return d.keys().hasOnly(['jobId', 'jobNum', 'truck', 'rid', 'text', 'qty', 'byName', 'at', 'done', 'doneBy', 'doneAt', 'ts'])
+          && d.keys().hasAll(['jobId', 'rid', 'text', 'qty', 'done'])
+          && d.jobId is string && d.rid is string
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 200
+          && d.qty is number && d.qty > 0 && d.qty <= 10000
+          && d.done is bool
+          && d.get('jobNum', '') is string && d.get('truck', '') in ['', 'colt', 'mark', 'jakoeby', 'dalton', 'other'] && d.get('byName', '') is string && d.get('at', '') is string
+          && d.get('doneBy', '') is string && d.get('doneAt', '') is string && d.get('ts', '') is string;
+      }
+      match /restockTruck/{id} {
+        allow read: if canRestock(c);
+        allow create, update: if isAdmin(c) && rtOk(request.resource.data);
+        allow delete: if isAdmin(c);
+        allow update: if isRestocker(c) && rtOk(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'doneBy', 'doneAt', 'ts'])
+          && request.resource.data.get('doneBy', '') in ['', email()];
+      }
+      match /parts/{id} {
+        allow read: if isAdmin(c);
+        allow create, update: if isAdmin(c) && noPayCost(request.resource.data);
+        allow delete: if isAdmin(c);
+      }
+
       // Team tasks (From -> To to-dos). Signed-in team members (owners, managers, techs; not billing)
       // can read and add tasks, and mark them done / edit / reopen. Only the task's creator or an owner/manager may delete it.
       match /tasks/{id} {
@@ -90,11 +352,21 @@ service cloud.firestore {
         allow create: if isStaff(c) && request.resource.data.createdBy == email()
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300;
         allow update: if isStaff(c) && request.resource.data.createdBy == resource.data.createdBy;
-        allow delete: if isStaff(c) && (isOwner(c)
-          || (exists(userPath(c)) && get(userPath(c)).data.get('role', '') == 'manager')
-          || resource.data.createdBy == email());
+        allow delete: if isStaff(c) && (isAdmin(c) || resource.data.createdBy == email());
       }
-      // messages/* is owner-only (covered by the owner rule above).
+
+      // Shared schedule notes / reminders shown on the Jobs schedule (companies/main/scheduleNotes).
+      // Staff (owners, managers, techs) can read and add; the creator or an admin can edit; delete if admin or creator.
+      // Billing (view hours only) can read them, never write.
+      match /scheduleNotes/{id} {
+        allow read: if isStaff(c) || isBilling(c);
+        allow create: if isStaff(c) && request.resource.data.createdBy == email()
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+        allow update: if isStaff(c) && request.resource.data.createdBy == resource.data.createdBy
+          && (isAdmin(c) || resource.data.createdBy == email());
+        allow delete: if isStaff(c) && (isAdmin(c) || resource.data.createdBy == email());
+      }
 
       // Push notification devices: one doc per phone/browser, tied to the signed-in email.
       // Everyone (owner or tech) may add, refresh or remove only their OWN devices. Owners also have full access above.
@@ -112,6 +384,7 @@ service cloud.firestore {
 
       // Job photos (metadata) + base64 chunks.
       match /photos/{pid} {
+        allow read, write: if isAdmin(c);
         allow read: if isStaff(c) && email() in resource.data.techEmails;
         allow create: if isStaff(c)
           && request.resource.data.by == email()
@@ -120,6 +393,7 @@ service cloud.firestore {
         allow delete: if isStaff(c) && resource.data.by == email();
 
         match /chunks/{n} {
+          allow read, write: if isAdmin(c);
           allow read: if isStaff(c) && email() in get(photoPath(c, pid)).data.techEmails;
           allow create: if isStaff(c) && getAfter(photoPath(c, pid)).data.by == email();
           allow delete: if isStaff(c) && get(photoPath(c, pid)).data.by == email();
