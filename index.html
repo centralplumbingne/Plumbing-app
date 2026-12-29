@@ -3570,6 +3570,125 @@ setTimeout(tkPingCheck,800);
  {const p=V.invoices;V.invoices=function(){if(!shown())return '';return p.apply(this,arguments)}}
 })();
 </script>
+<script>
+/* ===================== Keep the user's place when a job sheet closes ===================== */
+(function(){
+ const box=()=>document.getElementById('modal');
+ const isOpen=()=>!!document.querySelector('#modal > .modal');
+ let pos=null,clicked=null,timers=[],restoring=false,renderedTab=null,renderedQuery='';
+
+ // Redrawing the Jobs list must not collapse sections the user had expanded.
+ {const prev=render;render=function(){
+   const app=document.getElementById('app');
+   const before={};
+   if(app&&renderedTab==='jobs')for(const c of ['jearlier','jarch']){const d=app.querySelector('details.'+c);if(d)before[c]=d.open}
+   const prevTab=renderedTab,prevQ=renderedQuery;
+   const r=prev.apply(this,arguments);
+   if(window.__boot&&app&&!app.querySelector('details'))return r;
+   const q=typeof jf!=='undefined'?String(jf.q||'').trim():'';
+   if(tab==='jobs'&&prevTab==='jobs'&&app){
+     for(const c of ['jearlier','jarch']){
+       const d=app.querySelector('details.'+c);
+       if(!d||!(c in before))continue;
+       if(c==='jearlier'&&q&&q!==prevQ)continue; // a new search still opens matching past jobs
+       if(d.open!==before[c])d.open=before[c];
+     }
+   }
+   if(!(window.__boot&&window.__bootPending)){renderedTab=tab;renderedQuery=q}
+   return r;
+ }}
+
+ function entries(id){
+   const out=[];
+   document.querySelectorAll('#app [onclick]').forEach(e=>{
+     const o=e.getAttribute('onclick')||'';
+     if(o==="editJob('"+id+"')"||o==="techJob('"+id+"')"||o==="calTap('"+id+"')"||o==="event.stopPropagation();calTap('"+id+"')"){
+       const row=e.closest('tr')||e.closest('.chip')||e.closest('.mdot')||e;
+       if(!out.includes(row))out.push(row);
+     }
+   });
+   return out;
+ }
+ function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+ function stopRestore(){clearTimers();restoring=false;pos=null;}
+
+ document.addEventListener('click',e=>{
+   clicked=e.target.closest&&e.target.closest('#app [onclick]');
+   if(clicked){const c=clicked;setTimeout(()=>{if(clicked===c)clicked=null},0)}
+ },true);
+
+ function capture(id){
+   if(!id||isOpen()||(tab!=='jobs'&&tab!=='cal'))return;
+   stopRestore();
+   const sid=String(id),list=entries(sid);
+   let index=list.findIndex(row=>clicked&&row.contains(clicked));
+   if(index<0)index=list.findIndex(row=>row.getClientRects().length);
+   const row=index>=0?list[index]:null;
+   pos={id:sid,tab,y:_sheetLocks?_sheetY:(window.scrollY||0),index,top:row?row.getBoundingClientRect().top:null};
+ }
+
+ ['editJob','techJob','calTap'].forEach(name=>{
+   if(name==='editJob'){
+     const prev=editJob;editJob=function(id){capture(id);return prev.apply(this,arguments)};
+   }else if(name==='techJob'){
+     const prev=techJob;techJob=function(id){capture(id);return prev.apply(this,arguments)};
+   }else{
+     const prev=calTap;calTap=function(id){capture(id);return prev.apply(this,arguments)};
+   }
+ });
+
+ // Schedule summary -> full job sheet: reuse the same sheet history entry.
+ // Closing and immediately reopening raced with the browser's asynchronous Back.
+ document.addEventListener('click',e=>{
+   const b=e.target.closest&&e.target.closest('#modal [onclick]');if(!b)return;
+   const m=(b.getAttribute('onclick')||'').match(/^modal\(\);editJob\('([^']+)'\)$/);
+   if(!m)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const root=box(),old=[...root.childNodes];
+   const push=cpSheetPushHist,lock=cpLockScroll;
+   let pushed=false,locked=false;
+   root.innerHTML='';
+   cpSheetPushHist=function(){if(!pushed&&_sheetPushed){pushed=true;return}pushed=true;return push.apply(this,arguments)};
+   cpLockScroll=function(){if(!locked&&_sheetLocks){locked=true;return}locked=true;return lock.apply(this,arguments)};
+   try{editJob(m[1])}
+   finally{cpSheetPushHist=push;cpLockScroll=lock}
+   if(!isOpen())old.forEach(n=>root.appendChild(n));
+ },true);
+
+ function restore(p){
+   if(pos!==p)return;
+   if(isOpen()){clearTimers();restoring=false;return}
+   if(tab!==p.tab){stopRestore();return}
+   const list=entries(p.id);
+   let row=p.index>=0?list[p.index]:null;
+   if(row&&row.closest('details:not([open])'))row.closest('details').open=true;
+   if(!row||!row.getClientRects().length)row=list.find(x=>x.getClientRects().length)||null;
+   if(row&&p.top!==null){
+     const delta=row.getBoundingClientRect().top-p.top;
+     if(Math.abs(delta)>1)window.scrollTo(0,Math.max(0,window.scrollY+delta));
+   }else window.scrollTo(0,p.y);
+ }
+ function closed(){
+   if(!pos||isOpen()||restoring)return;
+   const p=pos;restoring=true;
+   restore(p);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>restore(p))));
+   for(const ms of [100,300,650,1000])timers.push(setTimeout(()=>restore(p),ms));
+   timers.push(setTimeout(()=>{if(pos===p){pos=null;restoring=false;timers=[]}},1100));
+ }
+ const root=box();
+ if(root)new MutationObserver(()=>{
+   if(!pos)return;
+   if(isOpen()){if(restoring){clearTimers();restoring=false}return}
+   closed();
+ }).observe(root,{childList:true});
+
+ // Never fight the user if they start scrolling or tap something else.
+ ['wheel','touchstart','pointerdown','keydown'].forEach(type=>window.addEventListener(type,()=>{
+   if(restoring&&!isOpen())stopRestore();
+ },{capture:true,passive:true}));
+})();
+</script>
 <script type="module">
 /* ================================================================
    FIREBASE CONFIG — paste your config from Firebase Console here
